@@ -1,0 +1,194 @@
+/* Shared validation and time accounting. A tag describes the interval ENDING at its record. */
+(function (root) {
+  'use strict';
+  const CATEGORIES = ['good', 'neutral', 'bad', 'non'];
+  const COLLECTIONS = ['activities', 'notes', 'settings'];
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const safeKey = key => typeof key === 'string' && key.length > 0 && key.length <= 100 && !['__proto__', 'prototype', 'constructor'].includes(key);
+  function text(value, max, label, empty = false) {
+    if (typeof value !== 'string' || value.length > max || (!empty && !value.trim())) throw new Error(label + ' non valido');
+    return value;
+  }
+  function validDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y, m, d] = value.split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    return y >= 1970 && y <= 9999 && date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+  }
+  function validTimestamp(value) {
+    if (typeof value !== 'string') return false;
+    const match = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d)(?:\.\d{3})?)?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)?$/.exec(value);
+    return !!match && validDate(match[1]) && Number.isFinite(new Date(value).getTime());
+  }
+  function localTimestamp(value) {
+    if (!validTimestamp(value)) throw new Error('Data/ora non valida');
+    if (!/(Z|[+-]\d\d:\d\d)$/.test(value)) return value.slice(0, 19).padEnd(19, ':00');
+    const date = new Date(value), pad = n => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+  }
+  function activity(data) {
+    if (!object(data)) throw new Error('Attività non valida');
+    const result = {
+      activity: text(data.activity, 500, 'Attività').trim(),
+      tag: text(data.tag, 50, 'Tag').trim(),
+      timestamp: localTimestamp(data.timestamp)
+    };
+    if (data.direction != null) {
+      if (!['in', 'out'].includes(data.direction)) throw new Error('Direzione non valida');
+      result.direction = data.direction;
+    }
+    if (data.location != null) result.location = text(data.location, 80, 'Luogo').trim();
+    return result;
+  }
+  function settings(data) {
+    if (!object(data)) throw new Error('Impostazioni non valide');
+    const result = {};
+    if (own(data, 'tags')) {
+      if (!object(data.tags) || !Array.isArray(data.tags.custom) || data.tags.custom.length > 100 || typeof data.tags.showDefaults !== 'boolean') throw new Error('Elenco tag non valido');
+      const seen = new Set();
+      result.tags = { showDefaults: data.tags.showDefaults, custom: data.tags.custom.map(tag => {
+        if (!object(tag) || !CATEGORIES.includes(tag.category)) throw new Error('Categoria tag non valida');
+        const name = text(tag.name, 50, 'Nome tag').trim();
+        if (!safeKey(name) || seen.has(name.toLowerCase())) throw new Error('Tag duplicato o riservato');
+        seen.add(name.toLowerCase());
+        return {name, category: tag.category};
+      }) };
+    }
+    if (own(data, 'tagMappings')) {
+      if (!object(data.tagMappings) || Object.keys(data.tagMappings).length > 100) throw new Error('Mappatura tag non valida');
+      result.tagMappings = {};
+      for (const [name, category] of Object.entries(data.tagMappings)) {
+        if (!safeKey(name) || name.length > 50 || !CATEGORIES.includes(category)) throw new Error('Mappatura tag non valida');
+        result.tagMappings[name] = category;
+      }
+    }
+    if (own(data, 'templates')) {
+      if (data.templates !== null && (!Array.isArray(data.templates) || data.templates.length > 100)) throw new Error('Template non validi');
+      const seen = new Set();
+      result.templates = data.templates === null ? null : data.templates.map(tpl => {
+        if (!object(tpl)) throw new Error('Template non valido');
+        const id = text(tpl.id, 100, 'ID template');
+        if (!/^[\w-]+$/.test(id) || seen.has(id)) throw new Error('ID template non valido o duplicato');
+        seen.add(id);
+        const direction = tpl.direction ?? null;
+        if (direction !== null && !['in', 'out'].includes(direction)) throw new Error('Direzione template non valida');
+        return {id, emoji: text(tpl.emoji || '📌', 32, 'Emoji'), name: text(tpl.name, 500, 'Nome template').trim(), tag: text(tpl.tag, 50, 'Tag template').trim(), direction, location: tpl.location == null ? null : text(tpl.location, 80, 'Luogo').trim()};
+      });
+    }
+    if (own(data, 'theme')) {
+      if (!['light', 'dark', 'system'].includes(data.theme)) throw new Error('Tema non valido');
+      result.theme = data.theme;
+    }
+    if (own(data, 'language')) {
+      if (!['it', 'en'].includes(data.language)) throw new Error('Lingua non valida');
+      result.language = data.language;
+    }
+    if (own(data, 'version')) {
+      if (!Number.isInteger(data.version) || data.version < 1 || data.version > 100) throw new Error('Versione impostazioni non valida');
+      result.version = data.version;
+    }
+    if (own(data, 'updatedAt')) {
+      if (!validTimestamp(data.updatedAt)) throw new Error('Data aggiornamento non valida');
+      result.updatedAt = data.updatedAt;
+    }
+    return result;
+  }
+  function note(data, id) {
+    if (!object(data) || !validDate(id) || !validTimestamp(data.updatedAt)) throw new Error('Nota non valida');
+    return {content: text(data.content, 5000, 'Nota', true), updatedAt: data.updatedAt};
+  }
+  function extraNon(data) {
+    if (!object(data) || Object.keys(data).length > 10000) throw new Error('Intervalli locali non validi');
+    const result = {};
+    for (const [date, intervals] of Object.entries(data)) {
+      if (!validDate(date) || !Array.isArray(intervals) || intervals.length > 100) throw new Error('Intervalli locali non validi');
+      result[date] = intervals.map(item => {
+        if (!object(item) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.from) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.to)) throw new Error('Orario intervallo non valido');
+        return {from: item.from, to: item.to, label: text(item.label || '', 200, 'Etichetta', true)};
+      });
+    }
+    return result;
+  }
+  function daySegments(items, ymd) {
+    if (!validDate(ymd)) return [];
+    const sorted = items.filter(item => validTimestamp(item.timestamp) && item.timestamp.startsWith(ymd)).slice().sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    return sorted.slice(0, -1).map((item, i) => ({...sorted[i + 1], start: new Date(item.timestamp).getTime(), end: new Date(sorted[i + 1].timestamp).getTime()})).filter(item => item.end > item.start);
+  }
+  function summarizeDay(items, ymd, category, extra = []) {
+    const start = new Date(ymd + 'T00:00:00'), end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    const dayMinutes = (end - start) / 60000;
+    const extraRanges = [];
+    for (const interval of extra) {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(interval.from) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(interval.to)) continue;
+      const from = new Date(ymd + 'T' + interval.from).getTime();
+      let to = new Date(ymd + 'T' + interval.to).getTime();
+      if (to < from) to = end.getTime();
+      if (to > from) extraRanges.push([from, to]);
+    }
+    extraRanges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const range of extraRanges) {
+      const last = merged[merged.length - 1];
+      if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+      else merged.push(range.slice());
+    }
+    const perTag = Object.create(null);
+    let non = merged.reduce((sum, range) => sum + (range[1] - range[0]) / 60000, 0), good = 0, neutral = 0, bad = 0, entertainment = 0;
+    const segments = daySegments(items, ymd);
+    let coverage = 0;
+    for (const block of segments) {
+      const span = (block.end - block.start) / 60000;
+      coverage += span;
+      const overlap = merged.reduce((sum, range) => sum + Math.max(0, Math.min(block.end, range[1]) - Math.max(block.start, range[0])) / 60000, 0);
+      const minutes = span - overlap;
+      const tag = typeof block.tag === 'string' ? block.tag : '';
+      perTag[tag] = (perTag[tag] || 0) + minutes;
+      const cat = category(tag);
+      if (cat === 'non') non += minutes;
+      else if (cat === 'good') good += minutes;
+      else if (cat === 'bad') bad += minutes;
+      else if (tag === 'Entertainment') entertainment += minutes;
+      else neutral += minutes;
+    }
+    const avail = Math.max(0, dayMinutes - non);
+    const tolerated = Math.min(entertainment, Math.round(avail * 0.2));
+    neutral += tolerated;
+    bad += entertainment - tolerated;
+    const total = good + neutral + bad + non;
+    return {perTag, good, neutral, bad, non, avail, total, coverage, dayMinutes, health: total > 0 ? (good > bad ? 'good' : bad > good ? 'bad' : 'neutral') : null};
+  }
+  function backup(input, scope = 'user') {
+    if (!object(input)) throw new Error('Backup non valido');
+    let docs;
+    if (input.meta?.scope === 'legacy') docs = input.docs;
+    else if (typeof input.meta?.scope === 'string' && input.meta.scope.startsWith('user:')) docs = input.docs;
+    else if (scope === 'legacy') docs = input.legacy;
+    else docs = input.user?.docs;
+    if (!object(docs)) throw new Error('Sezione del backup assente');
+    const result = [], seen = new Set();
+    for (const [collection, entries] of Object.entries(docs)) {
+      if (!Array.isArray(entries)) throw new Error('Backup incompleto: ' + collection);
+      if (!COLLECTIONS.includes(collection)) {
+        if (!entries.length && ['entries', 'tags'].includes(collection)) continue;
+        throw new Error('Collezione non supportata: ' + collection);
+      }
+      for (const entry of entries) {
+        if (result.length >= 10000) throw new Error('Backup troppo grande (massimo 10000 documenti)');
+        if (!object(entry) || typeof entry.id !== 'string' || !entry.id || ['.', '..'].includes(entry.id) || entry.id.includes('/') || /^__.*__$/.test(entry.id) || new TextEncoder().encode(entry.id).length > 1500) throw new Error('ID documento non valido');
+        if (collection === 'settings' && entry.id !== 'preferences') throw new Error('Documento impostazioni non supportato');
+        const key = collection + '/' + entry.id;
+        if (seen.has(key)) throw new Error('Documento duplicato nel backup');
+        seen.add(key);
+        const data = collection === 'activities' ? activity(entry.data) : collection === 'notes' ? note(entry.data, entry.id) : settings(entry.data);
+        result.push({collection, id: entry.id, data});
+      }
+    }
+    const local = {};
+    if (input.local?.extraNon) local.extraNon = extraNon(input.local.extraNon);
+    return {documents: result, local};
+  }
+  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, daySegments, summarizeDay, backup};
+  if (typeof module !== 'undefined') module.exports = root.TimeData;
+})(typeof window !== 'undefined' ? window : globalThis);

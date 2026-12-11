@@ -18,11 +18,6 @@ if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
 
-// Enable offline persistence
-firebase.firestore().enablePersistence({ synchronizeTabs: true }).catch(e => {
-  console.warn('Persistence non attiva:', e.code);
-});
-
 // Make auth and db globally available (no module system, so use window)
 window.auth = firebase.auth();
 window.db = firebase.firestore();
@@ -30,3 +25,45 @@ window.db = firebase.firestore();
 // Also create aliases without window prefix for convenience
 const auth = window.auth;
 const db = window.db;
+
+// Persistence is an explicit choice on this device. Existing disk caches are
+// cleared before any query when the device has not been marked as trusted.
+window.firebaseReady = Promise.all([
+  auth.setPersistence(UserStorage.trusted()
+    ? firebase.auth.Auth.Persistence.LOCAL
+    : firebase.auth.Auth.Persistence.SESSION).catch(() => auth.setPersistence(firebase.auth.Auth.Persistence.NONE)),
+  (UserStorage.trusted()
+    ? db.enablePersistence({ synchronizeTabs: true })
+    : db.clearPersistence()).catch(error => {
+      console.warn('Cache locale:', error.code);
+      if (!UserStorage.trusted()) {
+        // A tab with an active old cache must close before disk data can be removed.
+        window.privacyCacheBlocked = true;
+      }
+    })
+]);
+
+let previousUserId = null;
+auth.onAuthStateChanged(user => {
+  if (previousUserId && previousUserId !== user?.uid) UserStorage.clear(previousUserId);
+  previousUserId = user?.uid || null;
+});
+
+window.signOutSafely = async function () {
+  const uid = auth.currentUser?.uid;
+  // Do not discard writes still waiting to be synchronized.
+  let timeout;
+  try {
+    await Promise.race([
+      db.waitForPendingWrites(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Dati ancora da sincronizzare. Riconnettiti e riprova a uscire.')), 8000); })
+    ]);
+  } finally { clearTimeout(timeout); }
+  await auth.signOut();
+  if (uid) UserStorage.clear(uid);
+  if (UserStorage.trusted()) {
+    await db.terminate();
+    await db.clearPersistence();
+    location.reload();
+  }
+};

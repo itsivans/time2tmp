@@ -38,6 +38,14 @@ const DEFAULT_SETTINGS = {
 /* ===== Local Cache ===== */
 let cachedSettings = null;
 let settingsUnsubscribe = null;
+let activeUid = null;
+function parseSettings(data) {
+  try { return { ...structuredClone(DEFAULT_SETTINGS), ...TimeData.settings(data) }; }
+  catch (error) {
+    console.warn('Impostazioni non valide:', error.message);
+    return structuredClone(DEFAULT_SETTINGS);
+  }
+}
 
 /* ===== Firestore Reference ===== */
 function getSettingsRef(uid) {
@@ -52,34 +60,33 @@ function getSettingsRef(uid) {
  * @returns {Promise<Object>} Settings object
  */
 async function loadSettings(uid, onUpdate = null) {
+  cleanupSettings();
+  activeUid = uid;
   const ref = getSettingsRef(uid);
 
   try {
     const snap = await ref.get();
+    if (activeUid !== uid || auth.currentUser?.uid !== uid) return structuredClone(DEFAULT_SETTINGS);
     cachedSettings = snap.exists
-      ? { ...DEFAULT_SETTINGS, ...snap.data() }
-      : { ...DEFAULT_SETTINGS };
+      ? parseSettings(snap.data())
+      : structuredClone(DEFAULT_SETTINGS);
 
     // Set up real-time listener if callback provided
     if (onUpdate) {
-      let firstSnapshot = true;
       settingsUnsubscribe = ref.onSnapshot((doc) => {
-        // Skip first snapshot since we already loaded data above
-        if (firstSnapshot) {
-          firstSnapshot = false;
-          return;
-        }
+        if (activeUid !== uid || auth.currentUser?.uid !== uid) return;
         cachedSettings = doc.exists
-          ? { ...DEFAULT_SETTINGS, ...doc.data() }
-          : { ...DEFAULT_SETTINGS };
+          ? parseSettings(doc.data())
+          : structuredClone(DEFAULT_SETTINGS);
         onUpdate(cachedSettings);
-      });
+      }, error => console.warn('Sincronizzazione impostazioni:', error.code));
     }
 
     return cachedSettings;
   } catch (error) {
+    if (activeUid !== uid) return structuredClone(DEFAULT_SETTINGS);
     console.error('Error loading settings:', error);
-    cachedSettings = { ...DEFAULT_SETTINGS };
+    cachedSettings = structuredClone(DEFAULT_SETTINGS);
     return cachedSettings;
   }
 }
@@ -92,10 +99,13 @@ async function loadSettings(uid, onUpdate = null) {
  * @returns {Promise<Object>} Updated settings
  */
 async function saveSettings(uid, updates) {
+  if (auth.currentUser?.uid !== uid) throw new Error('Sessione cambiata. Accedi nuovamente.');
   const ref = getSettingsRef(uid);
-  const data = { ...updates, updatedAt: new Date().toISOString() };
+  const data = TimeData.settings({ ...updates, updatedAt: new Date().toISOString() });
 
-  await ref.set(data, { merge: true });
+  // Merge at the top level, replacing maps such as tagMappings when reset.
+  await ref.set(data, { mergeFields: Object.keys(data) });
+  if (activeUid !== uid || auth.currentUser?.uid !== uid) throw new Error('Sessione cambiata');
   cachedSettings = { ...cachedSettings, ...data };
   return cachedSettings;
 }
@@ -177,6 +187,8 @@ function getTagCategory(tagName, settings = cachedSettings) {
 async function addCustomTag(uid, name, category) {
   const trimmedName = (name || '').trim();
   if (!trimmedName) throw new Error('Nome tag richiesto');
+  if (!TimeData.safeKey(trimmedName) || trimmedName.length > 50) throw new Error('Nome tag non valido (massimo 50 caratteri)');
+  if (!TimeData.CATEGORIES.includes(category)) throw new Error('Categoria non valida');
 
   const current = cachedSettings?.tags?.custom || [];
 
@@ -277,7 +289,7 @@ async function addTemplate(uid, template) {
 
   const current = getTemplates();
   const newTemplate = {
-    id: 't' + Date.now(),
+    id: 't' + crypto.randomUUID(),
     emoji: emoji || '📌',
     name: name.trim(),
     tag: tag.trim(),
@@ -394,30 +406,10 @@ async function migrateLocalStorageSettings(uid) {
     const localMapStr = localStorage.getItem(LS_KEY);
     if (!localMapStr) return false;
 
-    const localMap = JSON.parse(localMapStr);
-    if (!localMap || Object.keys(localMap).length === 0) return false;
-
-    // Check if already has settings
-    const ref = getSettingsRef(uid);
-    const snap = await ref.get();
-
-    if (snap.exists && snap.data().version >= 1) {
-      // Already has settings, just clear localStorage
-      localStorage.removeItem(LS_KEY);
-      return false;
-    }
-
-    // Migrate
-    await saveSettings(uid, {
-      tagMappings: localMap,
-      tags: { custom: [], showDefaults: true },
-      version: 1
-    });
-
-    // Clear localStorage
+    // This historical key has no owner. Never copy it into whichever account
+    // happens to log in next. Existing cloud preferences remain authoritative.
     localStorage.removeItem(LS_KEY);
-    console.log('Settings migrated to Firestore');
-    return true;
+    return false;
   } catch (error) {
     console.error('Migration error:', error);
     return false;
@@ -430,6 +422,7 @@ async function migrateLocalStorageSettings(uid) {
  * Cleanup on logout (stop listeners, clear cache)
  */
 function cleanupSettings() {
+  activeUid = null;
   if (settingsUnsubscribe) {
     settingsUnsubscribe();
     settingsUnsubscribe = null;

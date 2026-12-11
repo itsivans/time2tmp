@@ -1,0 +1,516 @@
+$('#trustedDevice').checked = UserStorage.trusted();
+/* ===== Page-Specific Code (uses external utils.js, config.js, theme.js) ===== */
+
+    // DOM elements
+    const authBox    = $('#authBox');
+    const appBox     = $('#appBox');
+    const statuschip = $('#statuschip');
+    const whoEl      = $('#who');
+    const msg        = $('#msg');
+    const nickPop    = $('#nickPop');
+    const nickInput  = $('#nickInput');
+    const lastEl     = $('#lastRecord');
+
+
+    // Rate limiter for add button (prevent spam)
+    const addRateLimiter = createRateLimiter(1000);
+
+    // Initialize network detection
+    initNetworkDetection();
+
+    // Time remaining bar update
+    function updateTimeRemaining() {
+      const now = new Date();
+      const endOfDay = new Date(now);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      const remaining = endOfDay - now;
+      const hours = Math.floor(remaining / (1000 * 60 * 60));
+      const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+      const startOfDay = new Date(now);
+      startOfDay.setHours(0, 0, 0, 0);
+      const totalDay = 24 * 60 * 60 * 1000;
+      const elapsed = now - startOfDay;
+      const percent = Math.round((elapsed / totalDay) * 100);
+
+      const timeLeftEl = document.getElementById('timeLeft');
+      const progressEl = document.getElementById('progressFill');
+      const percentEl = document.getElementById('percentText');
+
+      if (timeLeftEl) timeLeftEl.textContent = `${hours}h ${minutes}m`;
+      if (progressEl) progressEl.style.width = percent + '%';
+      if (percentEl) percentEl.textContent = `${percent}% completato`;
+    }
+    updateTimeRemaining();
+    setInterval(updateTimeRemaining, 60000);
+
+    // Initialize keyboard shortcuts
+    initKeyboardShortcuts({
+      'ctrl+k': () => $('#activity').focus(),
+      'ctrl+enter': () => $('#addBtn').click()
+    });
+
+    /* ===== Helpers ===== */
+    function setMsg(t){ msg.textContent = t || ''; }
+
+    function updateWho(user){
+      const nick = loadNick().trim();
+      whoEl.textContent = nick || nameFromEmail(user.email) || 'utente';
+    }
+
+    function toggleNickPop(show){
+      if (show) {
+        const user = auth.currentUser;
+        const current = (loadNick().trim()) || (user ? nameFromEmail(user.email) : '');
+        nickInput.value = current;
+        nickPop.classList.add('show');
+      } else {
+        nickPop.classList.remove('show');
+      }
+    }
+
+    /* ===== Activity Autocomplete ===== */
+    const activityCounts = new Map(); // activity -> count
+    const MIN_COUNT = 2; // Only show activities used at least this many times
+
+    async function loadActivitySuggestions(uid) {
+      activityCounts.clear();
+      await safeFirebaseCall(
+        async () => {
+          const snap = await db.collection(`users/${uid}/activities`)
+            .orderBy('timestamp', 'desc')
+            .limit(200)
+            .get();
+          if (auth.currentUser?.uid !== uid) return;
+
+          snap.forEach(doc => {
+            const activity = (doc.data().activity || '').trim();
+            if (activity) {
+              activityCounts.set(activity, (activityCounts.get(activity) || 0) + 1);
+            }
+          });
+
+          updateSuggestionsDatalist();
+        },
+        'Errore caricamento suggerimenti'
+      );
+    }
+
+    function updateSuggestionsDatalist() {
+      const datalist = $('#activitySuggestions');
+      datalist.innerHTML = '';
+
+      // Filter: only activities used at least MIN_COUNT times
+      // Sort: by frequency (most used first)
+      const frequent = Array.from(activityCounts.entries())
+        .filter(([_, count]) => count >= MIN_COUNT)
+        .sort((a, b) => b[1] - a[1]) // Sort by count descending
+        .map(([activity]) => activity);
+
+      frequent.forEach(activity => {
+        const option = document.createElement('option');
+        option.value = activity;
+        datalist.appendChild(option);
+      });
+    }
+
+    function addActivitySuggestion(activity) {
+      const trimmed = (activity || '').trim();
+      if (trimmed) {
+        activityCounts.set(trimmed, (activityCounts.get(trimmed) || 0) + 1);
+        updateSuggestionsDatalist();
+      }
+    }
+
+    /* ===== Tag Dropdown (from SettingsService) ===== */
+    function populateTagDropdown() {
+      const select = $('#tag');
+      const tags = SettingsService.getAllTags();
+
+      // Keep placeholder, clear rest
+      select.innerHTML = '<option value="">--Tag--</option>';
+
+      // Add tags from settings
+      tags.forEach(tag => {
+        const option = document.createElement('option');
+        option.value = tag.name;
+        option.textContent = tag.name;
+        select.appendChild(option);
+      });
+    }
+
+    /* ===== Quick Templates ===== */
+
+    /**
+     * Split templates into IN/OUT pairs (matched by location) and unpaired solos.
+     */
+    function buildTemplatePairs(templates) {
+      const locationMap = Object.create(null);
+      const unpaired = [];
+
+      templates.forEach(tpl => {
+        if (!tpl.location || !tpl.direction) {
+          unpaired.push(tpl);
+          return;
+        }
+        if (!locationMap[tpl.location]) locationMap[tpl.location] = { in: null, out: null };
+        locationMap[tpl.location][tpl.direction] = tpl;
+      });
+
+      const pairs = [];
+      Object.values(locationMap).forEach(pair => {
+        if (pair.in && pair.out) {
+          pairs.push(pair);
+        } else {
+          if (pair.in)  unpaired.push(pair.in);
+          if (pair.out) unpaired.push(pair.out);
+        }
+      });
+
+      return { pairs, unpaired };
+    }
+
+    function makeTemplateChip(tpl, type) {
+      const chip = document.createElement('div');
+      chip.className = `template-chip ${type}`;
+      chip.dataset.id = tpl.id;
+      chip.title = `Tag: ${escapeHtml(tpl.tag)}`;
+
+      const dotHtml = (type !== 'solo')
+        ? `<span class="tpl-dot"></span>`
+        : '';
+
+      chip.innerHTML = `
+        ${dotHtml}
+        <span class="emoji">${escapeHtml(tpl.emoji || '📌')}</span>
+        <span class="tpl-name">${escapeHtml(tpl.name)}</span>
+      `;
+      chip.onclick = () => quickAddTemplate(chip, tpl);
+      return chip;
+    }
+
+    function renderTemplates() {
+      const pairsGrid   = $('#tplPairsGrid');
+      const unpairedRow = $('#tplUnpairedRow');
+      const colHeaders  = $('#tplColHeaders');
+      const templates   = SettingsService.getTemplates();
+
+      pairsGrid.innerHTML   = '';
+      unpairedRow.innerHTML = '';
+
+      const { pairs, unpaired } = buildTemplatePairs(templates);
+
+      // Paired rows
+      if (pairs.length > 0) {
+        colHeaders.classList.remove('hidden');
+        pairs.forEach(pair => {
+          const row = document.createElement('div');
+          row.className = 'tpl-pair-row';
+          row.appendChild(makeTemplateChip(pair.in,  'in'));
+          row.appendChild(makeTemplateChip(pair.out, 'out'));
+          pairsGrid.appendChild(row);
+        });
+      } else {
+        colHeaders.classList.add('hidden');
+      }
+
+      // Unpaired / solo chips
+      if (unpaired.length > 0) {
+        unpairedRow.classList.remove('hidden');
+        unpaired.forEach(tpl => {
+          unpairedRow.appendChild(makeTemplateChip(tpl, 'solo'));
+        });
+      } else {
+        unpairedRow.classList.add('hidden');
+      }
+
+      // "+ Aggiungi" button always in unpaired row
+      unpairedRow.classList.remove('hidden');
+      const addBtn = document.createElement('a');
+      addBtn.href = 'pages/settings.html#templates';
+      addBtn.className = 'template-add';
+      addBtn.innerHTML = '<span>+</span> Aggiungi';
+      unpairedRow.appendChild(addBtn);
+    }
+
+    async function quickAddTemplate(chip, template) {
+      const user = auth.currentUser;
+      if (!user) {
+        showToast('⚠️ Devi essere loggato');
+        return;
+      }
+
+      // Rate limiting
+      if (!addRateLimiter.canProceed()) {
+        showToast('⏱️ Attendi un momento');
+        return;
+      }
+
+      const now = getLocalISODateTimeNow();
+      const record = TimeData.activity({
+        activity: template.name,
+        tag: template.tag,
+        timestamp: now,
+        direction: template.direction,
+        location: template.location
+      });
+
+      // Visual feedback - show "adding" state
+      chip.classList.add('added');
+
+      const result = await safeFirebaseCall(
+        async () => await db.collection(`users/${user.uid}/activities`).add(record),
+        'Errore nel salvataggio'
+      );
+
+      if (result) {
+        showToast(`✅ "${template.name}" aggiunto!`);
+        setLast(record);
+        saveLast(record);
+        addActivitySuggestion(template.name);
+      }
+
+      // Remove visual feedback after delay
+      setTimeout(() => {
+        chip.classList.remove('added');
+      }, 1500);
+    }
+
+    /* ===== Last Record Display (with sanitization) ===== */
+    function setLast(rec){
+      if(!rec){ lastEl.textContent=''; return; }
+      const {activity, tag, timestamp} = rec;
+      lastEl.textContent = `Ultimo inserito: «${activity || ''}» — ${tag || '-'} • ${formatTimestamp(timestamp || '')}${rec.direction ? ' • ' + rec.direction.toUpperCase() : ''}`;
+    }
+
+    function saveLast(rec, uid = auth.currentUser?.uid){ if(uid) UserStorage.set('last_record', uid, rec); }
+    function loadLast(uid){ return UserStorage.get('last_record', uid, null); }
+
+    async function fetchLastFromDb(uid){
+      const result = await safeFirebaseCall(
+        async () => {
+          const snap = await db.collection(`users/${uid}/activities`).orderBy('timestamp','desc').limit(1).get();
+          if (auth.currentUser?.uid !== uid) return;
+          if(!snap.empty){
+            const data = snap.docs[0].data();
+            setLast(data);
+            saveLast(data, uid);
+          } else {
+            setLast(null);
+            saveLast(null, uid);
+          }
+        },
+        'Errore lettura ultimo record'
+      );
+    }
+
+    /* ===== Auth State ===== */
+    let firstAuthEventHandled = false;
+    auth.onAuthStateChanged(async user => {
+      await window.firebaseReady;
+      if (auth.currentUser?.uid !== user?.uid) return;
+      if (window.privacyCacheBlocked) setMsg('Chiudi le altre schede del sito e riapri per cancellare la precedente cache offline.');
+      if (user) {
+        authBox.classList.add('hidden');
+        appBox.classList.remove('hidden');
+        statuschip.classList.add('show');
+        updateWho(user);
+
+        const dt = $('#dateTime');
+        if (!dt.value) dt.value = getLocalISODateTimeNow();
+
+        const act = $('#activity');
+        act.onkeydown = (e) => { if (e.key === 'Enter') $('#addBtn').click(); };
+        act.onfocus   = () => { if (!dt.value) dt.value = getLocalISODateTimeNow(); };
+
+        // Show last record (local first, then from DB)
+        setLast(loadLast(user.uid));
+        await fetchLastFromDb(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
+
+        // Load activity suggestions for autocomplete
+        await loadActivitySuggestions(user.uid);
+        if (auth.currentUser?.uid !== user.uid) return;
+
+        // Load user settings and populate tag dropdown + templates
+        await SettingsService.loadSettings(user.uid, () => {
+          // Re-populate tags and templates when settings change (real-time sync)
+          populateTagDropdown();
+          renderTemplates();
+        });
+        if (auth.currentUser?.uid !== user.uid) return;
+        populateTagDropdown();
+        renderTemplates();
+
+        // Migrate localStorage settings (one-time)
+        const migrated = await SettingsService.migrateLocalStorageSettings(user.uid);
+        if (migrated) {
+          showToast('✅ Impostazioni tag sincronizzate nel cloud');
+        }
+
+      } else {
+        appBox.classList.add('hidden');
+        authBox.classList.remove('hidden');
+        statuschip.classList.remove('show');
+        toggleNickPop(false);
+        setLast(null);
+        SettingsService.cleanupSettings();
+        activityCounts.clear();
+        updateSuggestionsDatalist();
+        $('#pass').value = '';
+      }
+
+      if (!firstAuthEventHandled) {
+        document.body.classList.remove('preauth');
+        firstAuthEventHandled = true;
+      }
+    });
+
+    /* ===== Auth Actions ===== */
+    $('#loginBtn').onclick = async () => {
+      const email = $('#email').value.trim();
+      const pass  = $('#pass').value;
+      if (!email || !pass) return setMsg('Inserisci email e password.');
+
+      await window.firebaseReady;
+      await auth.setPersistence($('#trustedDevice').checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+      setLocal('tt_trusted_device', String($('#trustedDevice').checked));
+
+      showLoading('Accesso in corso...');
+      const result = await safeFirebaseCall(
+        async () => await auth.signInWithEmailAndPassword(email, pass),
+        'Errore di accesso'
+      );
+      hideLoading();
+
+      if (result) {
+        $('#pass').value = '';
+        if ($('#trustedDevice').checked !== UserStorage.trustedAtStartup) location.reload();
+        else setMsg('Accesso eseguito.');
+      }
+    };
+
+    $('#signupBtn').onclick = async () => {
+      const email = $('#email').value.trim();
+      const pass  = $('#pass').value;
+      if (!email || !pass) return setMsg('Inserisci email e password.');
+
+      await window.firebaseReady;
+      await auth.setPersistence($('#trustedDevice').checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION);
+      setLocal('tt_trusted_device', String($('#trustedDevice').checked));
+
+      showLoading('Registrazione in corso...');
+      const result = await safeFirebaseCall(
+        async () => {
+          await auth.createUserWithEmailAndPassword(email, pass);
+          await auth.currentUser.sendEmailVerification();
+          return true;
+        },
+        'Errore di registrazione'
+      );
+      hideLoading();
+
+      if (result) {
+        $('#pass').value = '';
+        setMsg('Registrazione ok. Verifica la tua email.');
+        if ($('#trustedDevice').checked !== UserStorage.trustedAtStartup) location.reload();
+      }
+    };
+
+    $('#logoutBtn').onclick = async () => {
+      if (!confirm('Sei sicuro di voler uscire?')) return;
+      try { await signOutSafely(); } catch (error) { showToast('❌ Uscita non completata: ' + error.message); }
+    };
+
+    $('#resetPasswordBtn').onclick = async () => {
+      const email = $('#email').value.trim();
+      if (!email) return setMsg('Inserisci la tua email per recuperare la password.');
+      await window.firebaseReady;
+      const sent = await safeFirebaseCall(async () => {
+        await auth.sendPasswordResetEmail(email);
+        return true;
+      }, 'Recupero password non riuscito');
+      if (sent) setMsg('Se l’indirizzo è registrato, riceverai le istruzioni per recuperare la password.');
+    };
+
+    /* ===== Nickname (solo locale) ===== */
+    whoEl.onclick = () => toggleNickPop(true);
+    $('#cancelNickBtn').onclick = () => toggleNickPop(false);
+    $('#saveNickBtn').onclick = () => {
+      saveNick(nickInput.value.trim());
+      toggleNickPop(false);
+      if (auth.currentUser) updateWho(auth.currentUser);
+      showToast('✅ Nickname aggiornato');
+    };
+    $('#clearNickBtn').onclick = () => {
+      clearNick();
+      toggleNickPop(false);
+      if (auth.currentUser) updateWho(auth.currentUser);
+      showToast('ℹ️ Nickname rimosso');
+    };
+    document.addEventListener('click', (e)=>{
+      if (!nickPop.classList.contains('show')) return;
+      const withinPop = nickPop.contains(e.target);
+      const clickedWho = whoEl.contains(e.target);
+      if (!withinPop && !clickedWho) toggleNickPop(false);
+    });
+
+    /* ===== Add Activity (with rate limiting & validation) ===== */
+    $('#addBtn').onclick = async () => {
+      const user = auth.currentUser;
+      if (!user) return setMsg('Devi essere loggato.');
+
+      // Rate limiting
+      if (!addRateLimiter.canProceed()) {
+        showToast('⏱️ Attendi un momento prima di aggiungere un\'altra attività');
+        return;
+      }
+
+      const activity = $('#activity').value.trim();
+      const tag      = $('#tag').value;
+      let   dateTime = $('#dateTime').value;
+
+      if (!activity || !tag) return setMsg('Inserisci attività e tag!');
+      if (activity.length > 500) return setMsg('Attività troppo lunga (max 500 caratteri)');
+      if (!dateTime) dateTime = getLocalISODateTimeNow();
+
+      let record;
+      try { record = TimeData.activity({ activity, tag, timestamp: dateTime }); }
+      catch (error) { return setMsg(error.message); }
+
+      showLoading('Salvataggio in corso...');
+      const result = await safeFirebaseCall(
+        async () => await db.collection(`users/${user.uid}/activities`).add(record),
+        'Errore nel salvataggio'
+      );
+      hideLoading();
+
+      if (result) {
+        $('#activity').value = ''; $('#dateTime').value = ''; $('#tag').value = '';
+        setMsg('Attività salvata.');
+        showToast('✅ Attività inserita');
+        setLast(record);
+        saveLast(record);
+        addActivitySuggestion(activity); // Add to autocomplete suggestions
+      }
+    };
+
+    /* ===== Service Worker ===== */
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(()=>console.log('✅ Service Worker registrato'))
+        .catch(err=>console.warn('❌ SW errore:', err));
+    }
+
+// Initialize UI enhancements with pull-to-refresh
+    initUIEnhancements({
+      onRefresh: async () => {
+        const user = auth.currentUser;
+        if (user) {
+          await fetchLastFromDb(user.uid);
+          updateTimeRemaining();
+          showToast('✅ Aggiornato');
+        }
+      }
+    });

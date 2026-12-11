@@ -1,7 +1,10 @@
 /* ===== UI Enhancements ===== */
 
 /* ===== Button Ripple Effect ===== */
+let rippleInitialized = false;
 function initRippleEffect() {
+  if (rippleInitialized) return;
+  rippleInitialized = true;
   document.addEventListener('click', function(e) {
     const button = e.target.closest('button, .btn, a.btn');
     if (!button) return;
@@ -116,7 +119,7 @@ const INSTALL_DISMISSED_KEY = 'tt_install_dismissed';
 
 function initInstallPrompt() {
   // Check if already installed or dismissed recently
-  const dismissed = localStorage.getItem(INSTALL_DISMISSED_KEY);
+  const dismissed = getLocal(INSTALL_DISMISSED_KEY);
   if (dismissed && Date.now() - parseInt(dismissed) < 7 * 24 * 60 * 60 * 1000) {
     return; // Don't show for 7 days after dismissal
   }
@@ -172,7 +175,7 @@ function initInstallPrompt() {
   // Handle dismiss button
   document.getElementById('dismissInstall').addEventListener('click', () => {
     prompt.classList.remove('show');
-    localStorage.setItem(INSTALL_DISMISSED_KEY, Date.now().toString());
+    setLocal(INSTALL_DISMISSED_KEY, Date.now().toString());
   });
 
   // Hide prompt when app is installed

@@ -178,6 +178,7 @@ function getLocalISODateTimeNow() {
  * @returns {string} Formatted date string (DD/MM, HH:mm)
  */
 function formatTimestamp(ts) {
+  if (!TimeData.validTimestamp(ts)) return 'Data non valida';
   try {
     const d = new Date(ts);
     if (!isNaN(d)) {
@@ -189,7 +190,7 @@ function formatTimestamp(ts) {
       });
     }
   } catch {}
-  return ts;
+  return 'Data non valida';
 }
 
 /**
@@ -300,7 +301,8 @@ const NICK_KEY = 'timeNickname';
  * @returns {string} Nickname or empty string
  */
 function loadNick() {
-  return getLocal(NICK_KEY, '');
+  const uid = window.auth?.currentUser?.uid;
+  return uid ? UserStorage.get('nickname', uid, '') : '';
 }
 
 /**
@@ -308,14 +310,15 @@ function loadNick() {
  * @param {string} value - Nickname to save
  */
 function saveNick(value) {
-  setLocal(NICK_KEY, value || '');
+  const uid = window.auth?.currentUser?.uid;
+  if (uid) UserStorage.set('nickname', uid, String(value || '').slice(0, 100));
 }
 
 /**
  * Removes nickname from localStorage
  */
 function clearNick() {
-  removeLocal(NICK_KEY);
+  saveNick('');
 }
 
 /**
