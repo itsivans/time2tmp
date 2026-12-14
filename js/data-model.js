@@ -3,6 +3,8 @@
   'use strict';
   const CATEGORIES = ['good', 'neutral', 'bad', 'non'];
   const COLLECTIONS = ['activities', 'notes', 'settings'];
+  // Fixed local calendar date. Earlier gaps must stay empty on every later read.
+  const AUTO_SLEEP_FROM = '2026-12-14';
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const safeKey = key => typeof key === 'string' && key.length > 0 && key.length <= 100 && !['__proto__', 'prototype', 'constructor'].includes(key);
@@ -142,7 +144,7 @@
     }
     if (today.length && next) {
       segments.push({...next.item, start, end, closesNextDay:true, automatic:false});
-    } else if (end <= asOf) {
+    } else if (ymd >= AUTO_SLEEP_FROM && end <= asOf) {
       // Only a completed day can have an unrecorded tail, possibly a whole day.
       segments.push({activity:'Sleep', tag:'Sleep', start, end, automatic:true});
     }

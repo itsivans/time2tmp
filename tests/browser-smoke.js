@@ -158,7 +158,18 @@ const server = http.createServer((request,response) => {
     });
     assert.match(await page.locator('#dailyRank').innerText(),/Reading\s+2h/);checks++;
     assert.match(await page.locator('#perRank').innerText(),/Reading\s+3h 40m/);checks++;
-    await page.evaluate(async()=>{ $('#dayPick').value='2026-12-03'; await renderDay(currentUid,'2026-12-03'); });
+    await page.clock.setFixedTime(new Date('2026-12-15T00:01:00+01:00'));
+    await page.evaluate(async()=>{
+      $('#dayPick').value=$('#perEnd').value='2026-12-13';
+      await renderAll();
+    });
+    assert.equal(await page.locator('#daySleep').innerText(),'');checks++;
+    assert.equal(await page.locator('#periodSleep').innerText(),'');checks++;
+    await page.evaluate(async()=>{
+      $('#dayPick').value=$('#perEnd').value='2026-12-14';
+      await renderAll();
+    });
+    assert.equal(await page.locator('#periodSleep').innerText(),'Sleep automatico nel periodo · 24h');checks++;
     assert.equal(await page.locator('#daySleep').innerText(),'Sleep · 24h (automatico 24h)');checks++;
     assert.equal(await page.locator('#d_avail').innerText(),'0m');checks++;
     const cachedTotal=await page.evaluate(async()=>{
@@ -166,8 +177,8 @@ const server = http.createServer((request,response) => {
         where(){return this;}, orderBy(){return this;}, limit(){return this;},
         async get(){return {docs:[],metadata:{fromCache:true}};}
       };
-      const {items,asOf}=await loadActivityWindow(cache,'2026-12-03','2026-12-04');
-      return daySummary(items,'2026-12-03',currentUid,asOf).total;
+      const {items,asOf}=await loadActivityWindow(cache,'2026-12-14','2026-12-15');
+      return daySummary(items,'2026-12-14',currentUid,asOf).total;
     });
     assert.equal(cachedTotal,0);checks++;
     await page.evaluate(()=>{for(const key of fixtureStore.keys())if(key.startsWith('users/test-user/activities/'))fixtureStore.delete(key);fixtureNotify();});
@@ -186,6 +197,10 @@ const server = http.createServer((request,response) => {
     assert.match(await page.locator('#dayRecap').innerText(),/Reading \(1h 40m\)/);checks++;
     assert.equal(await page.locator('#actList .act-item').count(),1);checks++;
     await page.evaluate(()=>selectDay('2026-11-29'));
+    assert.equal(await page.locator('.health-coverage').count(),0);checks++;
+    await page.evaluate(async()=>{viewMonth=new Date(2026,11,1);await renderCalendar();await selectDay('2026-12-13');});
+    assert.equal(await page.locator('.health-coverage').count(),0);checks++;
+    await page.evaluate(()=>selectDay('2026-12-14'));
     assert.match(await page.locator('.health-coverage').innerText(),/automatico 24h/);checks++;
     assert.equal(await page.locator('#actList .act-item').count(),0);checks++;
 
@@ -207,6 +222,7 @@ const server = http.createServer((request,response) => {
     await page.waitForFunction(()=>fixtureStore.get('users/test-user/notes/2026-12-11').content==='Bozza A da ritentare' && noteDrafts.size===0);checks++;
     await page.evaluate(()=>{
       for(const date of ['2026-12-13','2026-12-14']){
+        noteCache.delete(date); // The calendar checks above have already opened these dates.
         const path='users/test-user/notes/'+date;
         fixtureStore.set(path,{content:date,updatedAt:'2026-12-11T12:00:00Z'});
         fixtureDelayedReads.add(path);

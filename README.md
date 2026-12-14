@@ -38,11 +38,13 @@ statistiche usano il calcolo condiviso in `js/data-model.js`.
 - In una giornata con registrazioni, l'ultimo intervallo si chiude con il tag
   del primo evento del giorno immediatamente successivo. Un'attività tra le
   22:20 e le 02:00 vale 1h 40m nella prima data e 2h nella seconda.
-- Per un giorno concluso senza eventi si conteggia Sleep automatico per tutta
-  la giornata. Se manca il primo evento del giorno successivo, lo stesso criterio
-  completa il tratto serale. Il calcolo viene aggiornato alla lettura successiva
-  dei dati e non crea documenti. Le pause lunghe nello storico includono quindi
-  giorni interi di Sleep automatico, indicato nei riepiloghi.
+- Lo Sleep automatico decorre dal **14 dicembre 2026** incluso. Le date precedenti
+  conservano i giorni vuoti e le sere senza chiusura, anche se consultate in futuro.
+  I tag effettivamente registrati continuano a valere anche nello storico.
+- Dalla decorrenza, un giorno concluso senza eventi conta come Sleep automatico.
+  Se manca il primo evento del giorno successivo, lo stesso criterio completa
+  il tratto serale. Il calcolo viene aggiornato alla lettura successiva dei dati
+  e non crea documenti. Il primo giorno idoneo si chiude alle 00:00 del 15 dicembre.
 - Nessun riempimento automatico per oggi, per il futuro o con una cache parziale.
   I giorni del cambio d'ora possono durare 23 o 25 ore. I record storici senza
   fuso non distinguono le due occorrenze della stessa ora autunnale.

@@ -37,7 +37,8 @@ calendario, salvataggio note cambiando mese, backup e ripristino in un account d
 prova. Confrontare due account per verificare l'isolamento sia cloud sia locale.
 Il tag mantiene la convenzione storica: descrive l'intervallo appena concluso.
 Controllare la suddivisione a mezzanotte anche a fine mese e la voce Sleep
-automatico nei giorni conclusi senza dati. Il calcolo descritto nel README
+automatico nei giorni conclusi senza dati dal 14 dicembre 2026 incluso. Verificare
+che un giorno vuoto antecedente resti vuoto. Il calcolo descritto nel README
 non modifica i record memorizzati.
 
 Il service worker ha una nuova versione e aggiorna le risorse pubbliche dalla rete.
