@@ -5,6 +5,7 @@
   const COLLECTIONS = ['activities', 'notes', 'settings'];
   // Fixed local calendar date. Earlier gaps must stay empty on every later read.
   const AUTO_SLEEP_FROM = '2026-12-14';
+  const isClock = value => typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const safeKey = key => typeof key === 'string' && key.length > 0 && key.length <= 100 && !['__proto__', 'prototype', 'constructor'].includes(key);
@@ -78,6 +79,10 @@
         return {id, emoji: text(tpl.emoji || '📌', 32, 'Emoji'), name: text(tpl.name, 500, 'Nome template').trim(), tag: text(tpl.tag, 50, 'Tag template').trim(), direction, location: tpl.location == null ? null : text(tpl.location, 80, 'Luogo').trim()};
       });
     }
+    if (own(data, 'bedtime')) {
+      if (data.bedtime !== null && !isClock(data.bedtime)) throw new Error('Orario di sonno non valido');
+      result.bedtime = data.bedtime;
+    }
     if (own(data, 'theme')) {
       if (!['light', 'dark', 'system'].includes(data.theme)) throw new Error('Tema non valido');
       result.theme = data.theme;
@@ -117,6 +122,30 @@
     const date = new Date(ymd + 'T00:00:00Z');
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
+  }
+  // Only the Home countdown uses the bedtime. Local calendar boundaries stay unchanged.
+  function timeRemaining(now, bedtime, lastWake = null) {
+    const target=new Date(now);
+    const configured=isClock(bedtime);
+    if (!configured) {
+      target.setHours(24,0,0,0);
+    } else {
+      const [hour,minute]=bedtime.split(':').map(Number);
+      // The evening and the hours after midnight belong to the same bedtime goal.
+      const offset=Number(hour<6)-Number(now.getHours()<6);
+      target.setDate(target.getDate()+offset);
+      target.setHours(hour,minute,0,0);
+      if (lastWake!=null && lastWake>=target.getTime() && lastWake<=now.getTime()) {
+        target.setDate(target.getDate()+1);
+        target.setHours(hour,minute,0,0);
+      }
+    }
+    const start=new Date(target);
+    start.setDate(start.getDate()-1);
+    const delta=target-now;
+    const minutes=delta>=0?Math.ceil(delta/60000):Math.floor(-delta/60000);
+    const percent=Math.max(0,Math.min(100,Math.round((now-start)/(target-start)*100)));
+    return {minutes,percent,target:target.getTime(),late:delta<0,configured};
   }
   function daySegments(items, ymd, asOf = Date.now()) {
     if (!validDate(ymd)) return [];
@@ -289,6 +318,6 @@
     if (input.local?.extraNon) local.extraNon = extraNon(input.local.extraNon);
     return {documents: result, local};
   }
-  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, daySegments, activitySessions, sessionRows, summarizeDay, backup};
+  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, timeRemaining, daySegments, activitySessions, sessionRows, summarizeDay, backup};
   if (typeof module !== 'undefined') module.exports = root.TimeData;
 })(typeof window !== 'undefined' ? window : globalThis);

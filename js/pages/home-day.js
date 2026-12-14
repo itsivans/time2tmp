@@ -4,6 +4,7 @@ const HomeDay = (() => {
   const list = $('#timeline');
   const chart = $('#dayChart');
   const sync = $('#daySync');
+  const categories = {good:'Produttivo', neutral:'Neutro', bad:'Spreco', non:'Non gestibile'};
   let session = null;
   let editing = null;
 
@@ -30,6 +31,7 @@ const HomeDay = (() => {
   }
 
   function render(scope, rows) {
+    scope.onClock();
     const segments = TimeData.daySegments(rows, scope.day, 0);
     const sessions = new Map(TimeData.activitySessions(scope.previous?[scope.previous,...rows]:rows)
       .filter(s=>s.day===scope.day).map(s=>[s.id,s]));
@@ -42,13 +44,17 @@ const HomeDay = (() => {
     $('#dayEmpty').textContent = rows.length ? '' : 'Registra la prima attività per assegnare il tempo trascorso da mezzanotte.';
     $('#dayEmpty').hidden = !!rows.length;
     chart.replaceChildren();
+    const categoryTimes=new Map();
     list.replaceChildren();
     for (const row of rows) {
       const ms = durations.get(row.id);
       if (ms) {
+        const category=SettingsService.getTagCategory(row.tag);
+        categoryTimes.set(category,(categoryTimes.get(category)||0)+ms);
         const bar = element('span');
         bar.style.flexGrow = String(ms);
         bar.style.backgroundColor = SessionView.color(row.tag);
+        bar.title = row.tag+' · '+categories[category]+' · '+duration(ms);
         chart.append(bar);
       }
       const item = element('li');
@@ -84,6 +90,17 @@ const HomeDay = (() => {
       button.addEventListener('click', () => openEdit(scope, row));
       item.append(event, button);
       list.append(item);
+    }
+    $('#dayColors').hidden=!categoryTimes.size;
+    const legend=$('#dayLegend');
+    legend.replaceChildren();
+    for (const [category,name] of Object.entries(categories)) {
+      if(!categoryTimes.has(category)) continue;
+      const line=element('div');
+      const dot=element('i');
+      dot.style.backgroundColor='var(--time-'+category+')';
+      line.append(dot,element('span',name),element('strong',duration(categoryTimes.get(category))));
+      legend.append(line);
     }
   }
 
@@ -148,6 +165,9 @@ const HomeDay = (() => {
     $('#editTag').replaceChildren();
     list.replaceChildren();
     chart.replaceChildren();
+    $('#dayLegend').replaceChildren();
+    $('#dayColors').hidden=true;
+    $('#dayColors').open=false;
     $('#trackedTime').textContent = $('#dayLastTime').textContent = '—';
     $('#intervalCount').textContent = $('#dayLastName').textContent = '';
     $('#dayEmpty').hidden = false;
@@ -155,11 +175,11 @@ const HomeDay = (() => {
     status('loading', 'Aggiornamento…');
   }
 
-  function start(uid, onLast) {
+  function start(uid, onLast, onClock) {
     stop();
     const day = getLocalISODateTimeNow().slice(0, 10);
     const collection = db.collection('users/' + uid + '/activities');
-    const scope = session = {uid, day, collection, onLast, previous:null, rows:null};
+    const scope = session = {uid, day, collection, onLast, onClock, previous:null, rows:null};
     $('#todayDate').textContent = new Date().toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
     scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot(snapshot => {
       if (current(scope) && !(snapshot.empty && snapshot.metadata?.fromCache)) onLast(snapshot.docs[0]?.data() || null);
@@ -175,7 +195,7 @@ const HomeDay = (() => {
         try { previous={...TimeData.activity(doc.data()),id:doc.id}; }
         catch (_) { /* Invalid records cannot extend a session. */ }
       }
-      if(previous?.timestamp===scope.previous?.timestamp) return;
+      if(previous?.timestamp===scope.previous?.timestamp && previous?.tag===scope.previous?.tag) return;
       scope.previous=previous;
       if(scope.rows) render(scope,scope.rows);
     },()=>{
@@ -202,7 +222,18 @@ const HomeDay = (() => {
 
   function refreshDay(force = false) {
     if (!session || !current(session)) return;
-    if (force || session.day !== getLocalISODateTimeNow().slice(0, 10)) start(session.uid, session.onLast);
+    if (force || session.day !== getLocalISODateTimeNow().slice(0, 10)) start(session.uid, session.onLast,session.onClock);
+  }
+
+  function lastWake() {
+    if(!session || !current(session)) return null;
+    const wake=session.rows?.findLast(row=>row.tag==='Sleep' && Date.parse(row.timestamp)<=Date.now()) ||
+      (session.previous?.tag==='Sleep'?session.previous:null);
+    return wake?Date.parse(wake.timestamp):null;
+  }
+
+  function refreshCategories() {
+    if(session?.rows && current(session)) render(session,session.rows);
   }
 
   window.addEventListener('offline', () => {
@@ -211,5 +242,5 @@ const HomeDay = (() => {
   window.addEventListener('online', () => {
     if (session && !dialog.open) refreshDay(true);
   });
-  return {start, stop, refreshDay};
+  return {start, stop, refreshDay, lastWake, refreshCategories};
 })();

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-1.2.2-v20';
+const CACHE_NAME = 'time-1.2.3-v21';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
@@ -12,8 +12,9 @@ const PUBLIC_ASSETS = [
 const VERSIONED = [
   ...['js/config.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12'),
   ...['js/data-model.js','js/utils.js','js/pages/calendar.js'].map(file => file + '?v=121'),
-  ...['css/home.css','css/sessions.css','js/data-model.js','js/utils.js','js/sessions.js',
-    'js/pages/home-day.js','js/pages/home.js','js/pages/statistics.js'].map(file => file + '?v=122')
+  ...['js/utils.js','js/pages/statistics.js'].map(file => file + '?v=122'),
+  ...['css/home.css','css/shared.css','css/sessions.css','js/data-model.js','js/sessions.js',
+    'js/settings-service.js','js/pages/home-day.js','js/pages/home.js','js/pages/settings.js'].map(file => file + '?v=123')
 ];
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);

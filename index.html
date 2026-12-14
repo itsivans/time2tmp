@@ -17,18 +17,18 @@
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
   <!-- External JavaScript modules -->
-  <script src="js/data-model.js?v=122"></script>
+  <script src="js/data-model.js?v=123"></script>
 <script src="js/user-storage.js"></script>
 <script src="js/config.js?v=12"></script>
   <script src="js/utils.js?v=122"></script>
   <script src="js/theme.js"></script>
-  <script src="js/settings-service.js?v=12"></script>
+  <script src="js/settings-service.js?v=123"></script>
 
   <!-- Shared Styles -->
-  <link rel="stylesheet" href="css/shared.css">
+  <link rel="stylesheet" href="css/shared.css?v=123">
 
-  <link rel="stylesheet" href="css/home.css?v=122">
-  <link rel="stylesheet" href="css/sessions.css?v=122">
+  <link rel="stylesheet" href="css/home.css?v=123">
+  <link rel="stylesheet" href="css/sessions.css?v=123">
 </head>
 <body class="preauth">
   <div class="container">
@@ -88,11 +88,15 @@
       <section class="summary" aria-label="Riepilogo di oggi">
         <div><span>Tempo tracciato</span><strong id="trackedTime">—</strong><small id="intervalCount"></small></div>
         <div><span>Ultima attività</span><strong id="dayLastTime">—</strong><small id="dayLastName"></small></div>
-        <div><span>Tempo rimasto</span><strong id="timeLeft">—</strong>
+        <div id="clockCard"><a id="clockLink" href="pages/settings.html#bedtime" aria-describedby="percentText"><span id="timeLabel">Tempo rimasto</span><strong id="timeLeft">—</strong></a>
           <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
           <small id="percentText"></small>
         </div>
       </section>
+      <aside id="firstSteps" hidden>
+        <a href="pages/settings.html#guida"><strong>Come iniziare</strong><span>Guida rapida in 3 passi →</span></a>
+        <button id="dismissGuide" aria-label="Nascondi la guida">×</button>
+      </aside>
       <div class="home-grid">
         <section class="card composer">
           <div class="templates-section" id="templatesSection">
@@ -127,7 +131,13 @@
             <h2 id="journalTitle">La tua giornata</h2>
             <a href="pages/calendar.html">Calendario</a>
           </div>
-          <div id="dayChart" aria-hidden="true"></div>
+          <details id="dayColors" hidden>
+            <summary aria-label="Mostra le categorie della giornata">
+              <span id="dayChart" aria-hidden="true"></span>
+            </summary>
+            <div id="dayLegend"></div>
+            <a href="pages/settings.html#tags">Gestisci le categorie →</a>
+          </details>
           <p id="dayEmpty">Caricamento…</p>
           <ol id="timeline"></ol>
           <a class="report" href="pages/statistics.html#sessioni">Vedi le sessioni <span aria-hidden="true">→</span></a>
@@ -150,8 +160,8 @@
   <div id="toast" role="status"></div>
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
-  <script src="js/sessions.js?v=122"></script>
-  <script src="js/pages/home-day.js?v=122"></script>
-  <script src="js/pages/home.js?v=122"></script>
+  <script src="js/sessions.js?v=123"></script>
+  <script src="js/pages/home-day.js?v=123"></script>
+  <script src="js/pages/home.js?v=123"></script>
 </body>
 </html>

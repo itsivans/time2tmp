@@ -54,6 +54,25 @@ statistiche usano il calcolo condiviso in `js/data-model.js`.
 Con le impostazioni predefinite, Entertainment è neutro entro il 20% del tempo
 gestibile. L'eccedenza viene classificata come spreco.
 
+## Personalizzare la Home
+
+La guida in tre passi compare nella Home quando l'account non ha ancora
+registrazioni. Si può riaprire da Impostazioni → Guida rapida.
+
+- Toccare Tempo rimasto o aprire Impostazioni → Ora di dormire. Fino al primo
+  salvataggio il conto arriva a mezzanotte. Con un obiettivo attivo il ritardo
+  rimane visibile fino alla registrazione Sleep del risveglio o alle 06:00.
+  Il conto non registra sonno e non cambia i confini della giornata.
+  Se Firestore rifiuta l’orario, le impostazioni segnalano che la scelta vale
+  solo sul dispositivo fidato o nella sessione corrente. Per sincronizzarla
+  riprovare con Salva o Usa mezzanotte.
+- Toccare la barra di La tua giornata per leggere i totali per categoria. I
+  colori dipendono dalla categoria scelta in Gestione tag. Neutro e Non
+  gestibile usano due grigi distinti e restano separati nelle statistiche.
+- Da Pulsanti rapidi → Abbina IN e OUT scegliere luogo, entrata e uscita.
+  Le due direzioni identificano i pulsanti. Ogni tag continua a descrivere il
+  tempo appena trascorso. Separare una coppia conserva nomi, icone e tag.
+
 ## Sessioni
 
 Toccare una riga di Oggi per vedere la durata intera e la quota di ciascuna

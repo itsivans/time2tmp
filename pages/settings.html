@@ -17,15 +17,15 @@
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
 <!-- External JavaScript modules -->
-<script src="../js/data-model.js"></script>
+<script src="../js/data-model.js?v=123"></script>
 <script src="../js/user-storage.js"></script>
 <script src="../js/config.js"></script>
 <script src="../js/utils.js"></script>
 <script src="../js/theme.js"></script>
-<script src="../js/settings-service.js"></script>
+<script src="../js/settings-service.js?v=123"></script>
 
 <!-- Shared Styles -->
-<link rel="stylesheet" href="../css/shared.css">
+<link rel="stylesheet" href="../css/shared.css?v=123">
 
 <style>
   /* ===== Theme Overrides for Settings (Warm Gold) ===== */
@@ -136,10 +136,10 @@
     font-size: 14px; border-radius: 6px;
   }
 
-  .category-good { color: var(--good); }
-  .category-neutral { color: var(--neutral); }
-  .category-bad { color: var(--bad); }
-  .category-non { color: var(--warn); }
+  .category-good { color: var(--time-good); }
+  .category-neutral { color: var(--time-neutral); }
+  .category-bad { color: var(--time-bad); }
+  .category-non { color: var(--time-non); }
 
   /* Checkbox */
   .checkbox-row {
@@ -262,6 +262,55 @@
     border-radius: 6px; transition: background 0.15s;
   }
   .emoji-picker span:hover { background: var(--brand-light); }
+  .card,details {scroll-margin-top:82px}
+  .card summary {cursor:pointer;font-size:15px;font-weight:650;line-height:1.5}
+  .card summary::marker {color:var(--brand)}
+  .card details {padding:12px 0}
+  .card .help-text,.guide-list {font-size:14px;line-height:1.5}
+  .guide-list {display:grid;gap:14px;margin:16px 0 0;padding-left:22px}
+  .guide-list li::marker {font-weight:700;color:var(--ink-time)}
+  .guide-list strong {display:block}
+  .guide-list a {color:var(--ink-time);text-underline-offset:3px}
+  .guide-list p {margin:3px 0}
+  .card .guide-bar {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:16px;padding-top:14px}
+  .guide-bar a {font-weight:600;color:var(--ink-time);font-size:14px}
+  .clock-controls,.pair-choice,.pair-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .clock-controls input {min-width:106px;flex:1}
+  .clock-controls button,.pair-choice button {min-height:44px}
+  .clock-controls button.btn-primary,.pair-choice button.btn-primary {color:#30230a;background:#efc450;border-color:#efc450;font-weight:650}
+  .clock-controls label,.pair-choice label {font-size:13px;font-weight:550}
+  .pair-choice {align-items:end}
+  .pair-choice label {flex:1 1 158px;min-width:0}
+  .pair-choice select,.pair-choice input {display:block;margin-top:5px;width:100%;min-height:44px}
+  .pair-row {padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .pair-row > div {flex:1 1 160px;overflow-wrap:anywhere;min-width:0}
+  .pair-row strong {display:block}
+  .pair-row small {display:block;font-size:13px;margin-top:3px}
+  .tpl-in {color:var(--time-good)}
+  .tpl-out {color:var(--time-bad)}
+  .pair-choice .tpl-in select,.pair-choice .tpl-out select {color:var(--text)}
+  .card [hidden] {display:none!important}
+  .tag-item .tag-name {min-width:0;overflow-wrap:anywhere;flex-wrap:wrap}
+  #templatePairs:empty {display:none}
+  #pairFeedback,#bedtimeStatus {font-size:13px;line-height:1.45;margin:10px 0 0}
+  #pairEditor {margin-bottom:10px}
+  #pairFeedback {margin:0 0 14px}
+  #pairFeedback:empty {display:none}
+  [data-theme=dark] :is(select,input) {color-scheme:dark}
+  @media(max-width:550px){
+    body {padding:8px}
+    header {padding:10px 8px}
+    #userLabel {max-width:23vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .card {padding:14px}
+    .tag-item {gap:6px;padding:8px}
+    .tag-item select {width:118px}
+    .tag-item .tag-badge {display:none}
+    .clock-controls input,.pair-choice input,.pair-choice select {font-size:16px}
+    .pair-choice button {width:100%}
+    .pair-choice label {flex-basis:100%}
+    .clock-controls label {flex-basis:100%}
+  }
+  @media(max-width:375px){#userLabel {display:none}}
 </style>
 </head>
 <body class="preauth">
@@ -288,10 +337,38 @@
 
   <!-- Settings Content -->
   <div id="settingsContent" class="hidden">
+    <details class="card" id="guida">
+      <summary>Guida rapida · 3 passi</summary>
+      <ol class="guide-list">
+        <li><strong>Registra quando finisci.</strong>
+          <p>Alle 8 tocca Sveglia. Se studi fino alle 9, a quell’ora scegli Altra attività e usa il tag Study. Time conta un’ora di studio.</p>
+        </li>
+        <li><strong>Decidi cosa conta per te.</strong>
+          <p>In <a href="#tags">Gestione tag</a> assegna una categoria a ogni attività. Se vuoi, aggiungi Gaming e scegli tu come valutarlo.</p>
+        </li>
+        <li><strong>Prepara la Home.</strong>
+          <p>Imposta l’<a href="#bedtime">ora di dormire</a> e scegli i tuoi <a href="#templates">pulsanti rapidi</a>. Puoi abbinare entrata e uscita per lo stesso luogo.</p>
+        </li>
+      </ol>
+      <div class="guide-bar"><a href="../index.html">Vai alla Home →</a><a href="statistics.html#sessioni">Vedi sessioni →</a></div>
+    </details>
+
+    <section class="card" id="bedtime">
+      <h2>Ora di dormire</h2>
+      <p class="help-text">Scegli quando vuoi andare a letto. Il conto alla rovescia cambia solo la Home. La giornata si chiude sempre a mezzanotte.</p>
+      <div class="clock-controls">
+        <label for="bedtimeInput">Orario abituale</label>
+        <input type="time" id="bedtimeInput" required value="23:00">
+        <button id="saveBedtime" class="btn-primary">Salva</button>
+        <button id="clearBedtime" hidden>Usa mezzanotte</button>
+      </div>
+      <p id="bedtimeStatus" role="status"></p>
+    </section>
 
     <!-- Tag Management -->
-    <section class="card">
-      <h2>🏷️ Gestione Tag</h2>
+    <section class="card" id="tags">
+      <h2>🏷️ Gestione tag</h2>
+      <p class="help-text">La barra della giornata segue le tue categorie. Verde per Produttivo, rosso per Spreco e due grigi per Neutro e Non gestibile.</p>
 
       <div class="add-tag-form">
         <input type="text" id="newTagName" placeholder="Nome nuovo tag..." maxlength="50">
@@ -316,8 +393,21 @@
 
     <!-- Quick Templates -->
     <section class="card" id="templates">
-      <h2>⚡ Quick Templates</h2>
-      <p class="muted" style="margin: 0 0 16px;">Template per inserire attività con un solo tap dalla home.</p>
+      <h2>⚡ Pulsanti rapidi</h2>
+      <p class="help-text">Ogni pulsante registra il tag del tempo appena trascorso.</p>
+      <div id="templatePairs"></div>
+      <details id="pairEditor">
+        <summary>Abbina IN e OUT</summary>
+        <p class="help-text">Scegli due pulsanti esistenti per lo stesso luogo. Ad esempio, IN “At Work” chiude il tragitto e OUT “Left Work” chiude il lavoro.</p>
+        <div class="pair-choice" id="pairChoice">
+          <label>Luogo<input id="pairPlace" maxlength="80" placeholder="Es. Ufficio" required></label>
+          <label class="tpl-in">IN · Entrata<select id="pairIn" required></select></label>
+          <label class="tpl-out">OUT · Uscita<select id="pairOut" required></select></label>
+          <button class="btn-primary" id="pairSave">Abbina</button>
+        </div>
+        <p class="help-text" id="pairEmpty" hidden>Servono due pulsanti liberi. Aggiungili qui sotto o separa una coppia.</p>
+      </details>
+      <p id="pairFeedback" role="status"></p>
 
       <div class="add-template-form">
         <input type="text" class="emoji-input" id="newTplEmoji" placeholder="📌" maxlength="2">
@@ -386,6 +476,6 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/pages/settings.js"></script>
+<script src="../js/pages/settings.js?v=123"></script>
 </body>
 </html>

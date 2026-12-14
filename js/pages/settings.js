@@ -13,6 +13,38 @@ let currentUid = null;
 // Initialize network detection (online/offline indicator)
 initNetworkDetection();
 
+const bedtimeInput=$('#bedtimeInput');
+function renderBedtime() {
+  const {value,localOnly}=SettingsService.getBedtime();
+  bedtimeInput.value=value || '23:00';
+  $('#clearBedtime').hidden=!value && !localOnly;
+  if (localOnly) {
+    const where=UserStorage.trusted()?'su questo dispositivo':'in questa sessione';
+    $('#bedtimeStatus').textContent='Orario attivo solo '+where+'. Sincronizzazione non riuscita. Riprova con “'+(value?'Salva':'Usa mezzanotte')+'”.';
+    return;
+  }
+  $('#bedtimeStatus').textContent=value ?
+    'Obiettivo attivo alle '+value+'. Se lo superi, vedi il ritardo fino al risveglio o alle 06:00.' :
+    'La Home mostra il tempo fino a mezzanotte. Salva per attivare il tuo orario.';
+}
+async function saveBedtime(value) {
+  const uid=currentUid;
+  if(!uid || (value!==null && !bedtimeInput.reportValidity())) return;
+  $('#saveBedtime').disabled=$('#clearBedtime').disabled=true;
+  try {
+    await SettingsService.setBedtime(uid,value);
+    if(uid!==currentUid) return;
+    renderBedtime();
+    showToast(SettingsService.getBedtime().localOnly?'Orario non sincronizzato':'Orario aggiornato');
+  } catch(error) {
+    if(uid===currentUid) $('#bedtimeStatus').textContent='Orario non salvato. Controlla la connessione e riprova.';
+  } finally {
+    $('#saveBedtime').disabled=$('#clearBedtime').disabled=false;
+  }
+}
+$('#saveBedtime').onclick=()=>saveBedtime(bedtimeInput.value);
+$('#clearBedtime').onclick=()=>saveBedtime(null);
+
 /* ===== Category Helpers ===== */
 const categoryNames = {
   good: 'Produttivo',
@@ -233,6 +265,7 @@ let currentEmojiTarget = null;
 
 function populateTemplateTagSelect() {
   const tags = SettingsService.getAllTags();
+  const selected=newTplTag.value;
   newTplTag.innerHTML = '<option value="">--Seleziona Tag--</option>';
   tags.forEach(tag => {
     const opt = document.createElement('option');
@@ -240,11 +273,77 @@ function populateTemplateTagSelect() {
     opt.textContent = tag.name;
     newTplTag.appendChild(opt);
   });
+  if(tags.some(tag=>tag.name===selected)) newTplTag.value=selected;
 }
+
+function renderPairs(templates) {
+  const {pairs,unpaired}=SettingsService.templatePairs(templates);
+  const list=$('#templatePairs');
+  list.replaceChildren();
+  for(const pair of pairs) {
+    const row=document.createElement('div');
+    row.className='pair-row';
+    const info=document.createElement('div');
+    const place=document.createElement('strong');
+    place.textContent=pair.in.location;
+    info.append(place);
+    for (const direction of ['in','out']) {
+      const tpl=pair[direction];
+      const line=document.createElement('small');
+      line.className='tpl-'+direction;
+      line.textContent=direction.toUpperCase()+' · '+tpl.name+' · '+tpl.tag;
+      info.append(line);
+    }
+    const unlink=document.createElement('button');
+    unlink.type='button';
+    unlink.textContent='Separa';
+    unlink.setAttribute('aria-label','Separa i pulsanti di '+pair.in.location);
+    unlink.onclick=async ()=>{
+      const uid=currentUid;
+      unlink.disabled=true;
+      try {
+        await SettingsService.unpairTemplates(uid,pair.in.id,pair.out.id);
+        if(uid!==currentUid) return;
+        renderTemplateList();
+        $('#pairFeedback').textContent='Pulsanti separati. I tag sono rimasti invariati.';
+      } catch(error) {
+        if(uid===currentUid) $('#pairFeedback').textContent=error.message;
+      } finally {unlink.disabled=false;}
+    };
+    row.append(info,unlink);
+    list.append(row);
+  }
+  $('#pairChoice').hidden=unpaired.length<2;
+  $('#pairEmpty').hidden=unpaired.length>=2;
+  for(const select of [$('#pairIn'),$('#pairOut')]) {
+    const selected=select.value;
+    select.replaceChildren(new Option('Scegli pulsante',''),...unpaired.map(t=>new Option(t.name+' · '+t.tag,t.id)));
+    if(unpaired.some(t=>t.id===selected)) select.value=selected;
+  }
+}
+
+$('#pairChoice').addEventListener('input',()=>{ $('#pairFeedback').textContent=''; });
+$('#pairSave').onclick=async () => {
+  const uid=currentUid;
+  const place=$('#pairPlace'),entry=$('#pairIn'),exit=$('#pairOut');
+  if(![place,entry,exit].every(input=>input.reportValidity())) return;
+  $('#pairSave').disabled=true;
+  try {
+    await SettingsService.pairTemplates(uid,entry.value,exit.value,place.value);
+    if(currentUid!==uid) return;
+    place.value='';
+    $('#pairEditor').open=false;
+    $('#pairFeedback').textContent='Coppia pronta. Troverai IN e OUT nella Home.';
+    renderTemplateList();
+  } catch(error) {
+    if(currentUid===uid) $('#pairFeedback').textContent=error.message;
+  } finally {$('#pairSave').disabled=false;}
+};
 
 function renderTemplateList() {
   const templates = SettingsService.getTemplates();
   const tags = SettingsService.getAllTags();
+  renderPairs(templates);
 
   if (templates.length === 0) {
     templateList.innerHTML = '<div class="empty-state">Nessun template configurato</div>';
@@ -259,6 +358,7 @@ function renderTemplateList() {
         <div class="fields">
           <input type="text" class="tpl-name-input" data-id="${escapeHtml(tpl.id)}" value="${escapeHtml(tpl.name)}" placeholder="Nome...">
           <select class="tpl-tag-select" data-id="${escapeHtml(tpl.id)}">
+            ${tags.some(t=>t.name===tpl.tag)?'':`<option selected value="${escapeHtml(tpl.tag)}">${escapeHtml(tpl.tag)}</option>`}
             ${tags.map(t => `<option value="${escapeHtml(t.name)}" ${t.name === tpl.tag ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
           </select>
         </div>
@@ -288,7 +388,7 @@ function bindTemplateEvents() {
     input.addEventListener('blur', async (e) => {
       const id = e.target.dataset.id;
       const name = e.target.value.trim();
-      if (!name) return;
+      if (!name || name===e.target.defaultValue) return;
 
       try {
         await SettingsService.updateTemplate(currentUid, id, { name });
@@ -417,6 +517,13 @@ auth.onAuthStateChanged(async (user) => {
   await window.firebaseReady;
   if (auth.currentUser?.uid !== user?.uid) return;
   SettingsService.cleanupSettings();
+  $('#templatePairs').replaceChildren();
+  $('#pairPlace').value=$('#pairFeedback').textContent='';
+  $('#pairIn').replaceChildren();
+  $('#pairOut').replaceChildren();
+  $('#pairEditor').open=false;
+  $('#guida').open=false;
+  renderBedtime();
   if (user) {
     currentUid = user.uid;
     $('#userLabel').textContent = user.email || user.uid;
@@ -425,6 +532,7 @@ auth.onAuthStateChanged(async (user) => {
     try {
       const settings = await SettingsService.loadSettings(user.uid, (updated) => {
         // Real-time update callback
+        if (document.activeElement!==bedtimeInput) renderBedtime();
         renderTagList();
         populateTemplateTagSelect();
         renderTemplateList();
@@ -435,6 +543,7 @@ auth.onAuthStateChanged(async (user) => {
       if (auth.currentUser?.uid !== user.uid) return;
 
       // Initial render
+      renderBedtime();
       renderTagList();
       populateTemplateTagSelect();
       renderTemplateList();
@@ -445,11 +554,10 @@ auth.onAuthStateChanged(async (user) => {
       authRequired.classList.add('hidden');
       settingsContent.classList.remove('hidden');
 
-      // Handle hash scroll (for #templates link)
-      if (window.location.hash === '#templates') {
-        setTimeout(() => {
-          document.getElementById('templates')?.scrollIntoView({ behavior: 'smooth' });
-        }, 100);
+      const section=location.hash.slice(1);
+      if (['templates','guida','tags','bedtime'].includes(section)) {
+        if (section==='guida') $('#guida').open=true;
+        requestAnimationFrame(()=>document.getElementById(section).scrollIntoView());
       }
     } catch (err) {
       showToast('❌ Errore caricamento: ' + err.message);
@@ -470,7 +578,10 @@ auth.onAuthStateChanged(async (user) => {
   initUIEnhancements({
     onRefresh: async () => {
       if (currentUid) {
-        await SettingsService.loadSettings(currentUid);
+        const uid=currentUid;
+        await SettingsService.loadSettings(uid);
+        if(uid!==currentUid || auth.currentUser?.uid!==uid) return;
+        renderBedtime();
         renderTagList();
         populateTemplateTagSelect();
         renderTemplateList();

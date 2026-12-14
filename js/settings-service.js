@@ -30,6 +30,7 @@ const DEFAULT_SETTINGS = {
   tags: { custom: [], showDefaults: true },
   tagMappings: {},
   templates: null, // null = use defaults, array = custom templates
+  bedtime: null,
   theme: 'system',
   language: 'it',
   version: 1
@@ -110,6 +111,33 @@ async function saveSettings(uid, updates) {
   return cachedSettings;
 }
 
+// Keep a local goal separate from cloud settings until the user retries Save.
+function getBedtime() {
+  if (!activeUid || activeUid!==auth.currentUser?.uid) return {value:null};
+  const cloud=cachedSettings?.bedtime ?? null;
+  const local=UserStorage.get('localBedtime',activeUid);
+  if (local && local.previous===cloud && local.value!==cloud) {
+    try {
+      const {bedtime}=TimeData.settings({bedtime:local.value});
+      return {value:bedtime,localOnly:true};
+    } catch { /* Ignore malformed device preferences. */ }
+  }
+  return {value:cloud};
+}
+
+async function setBedtime(uid,value) {
+  if (!uid || uid!==activeUid || auth.currentUser?.uid!==uid) throw new Error('Sessione cambiata');
+  const previous=cachedSettings?.bedtime ?? null;
+  try {
+    await saveSettings(uid,{bedtime:value});
+  } catch (error) {
+    if (error.code!=='permission-denied' || uid!==activeUid || auth.currentUser?.uid!==uid) throw error;
+    UserStorage.set('localBedtime',uid,previous===value ? null : {previous,value});
+    return;
+  }
+  UserStorage.set('localBedtime',uid,null);
+}
+
 /* ===== Tag Functions ===== */
 
 /**
@@ -136,7 +164,7 @@ function getAllTags(settings = cachedSettings) {
 
   // Add custom tags
   (settings.tags?.custom || []).forEach(tag => {
-    result.push({ ...tag, isDefault: false });
+    result.push({ ...tag, category:getTagCategory(tag.name,settings), isDefault: false });
   });
 
   return result;
@@ -161,7 +189,7 @@ function getTagCategory(tagName, settings = cachedSettings) {
   if (!t) return 'neutral';
 
   // Check custom mappings first
-  if (settings?.tagMappings?.[t]) {
+  if (Object.hasOwn(settings?.tagMappings || {}, t)) {
     return settings.tagMappings[t];
   }
 
@@ -222,7 +250,13 @@ async function updateTag(uid, name, category, isDefault) {
     const custom = (cachedSettings.tags?.custom || []).map(t =>
       t.name === name ? { ...t, category } : t
     );
-    return saveSettings(uid, { tags: { ...cachedSettings.tags, custom } });
+    const updates = { tags: { ...cachedSettings.tags, custom } };
+    // Drop a legacy override that would mask the category just selected.
+    if (Object.hasOwn(cachedSettings.tagMappings || {}, name)) {
+      updates.tagMappings = { ...cachedSettings.tagMappings };
+      delete updates.tagMappings[name];
+    }
+    return saveSettings(uid, updates);
   }
 }
 
@@ -274,6 +308,48 @@ function getTemplates(settings = cachedSettings) {
     return settings.templates;
   }
   return [...DEFAULT_TEMPLATES];
+}
+
+const placeKey = place => (place || '').trim().toLowerCase();
+
+function templatePairs(templates=getTemplates()) {
+  const locations=new Map();
+  for (const tpl of templates) {
+    const place=placeKey(tpl.location);
+    if (!place || !['in','out'].includes(tpl.direction)) continue;
+    if (!locations.has(place)) locations.set(place,{});
+    const pair=locations.get(place);
+    // Leave additional templates visible even if an old location has duplicate directions.
+    pair[tpl.direction] ??= tpl;
+  }
+  const pairs=[...locations.values()].filter(pair=>pair.in && pair.out);
+  const paired=new Set(pairs.flatMap(pair=>[pair.in.id,pair.out.id]));
+  return {pairs,unpaired:templates.filter(t=>!paired.has(t.id))};
+}
+
+async function pairTemplates(uid, inId, outId, location) {
+  const place=location.trim();
+  const templates=getTemplates();
+  const {unpaired}=templatePairs(templates);
+  if (!place || place.length>80) throw new Error('Inserisci il luogo della coppia.');
+  if (inId===outId || ![inId,outId].every(id=>unpaired.some(t=>t.id===id))) {
+    throw new Error('Scegli due pulsanti diversi e liberi.');
+  }
+  if (templates.some(t=>t.id!==inId && t.id!==outId && t.direction && placeKey(t.location)===placeKey(place))) {
+    throw new Error('Luogo già utilizzato. Scegli un altro nome o separa la coppia esistente.');
+  }
+  return saveSettings(uid,{templates:templates.map(t=>{
+    if (t.id!==inId && t.id!==outId) return t;
+    return {...t,direction:t.id===inId?'in':'out',location:place};
+  })});
+}
+
+async function unpairTemplates(uid, inId, outId) {
+  const templates=getTemplates();
+  const {pairs}=templatePairs(templates);
+  if (!pairs.some(p=>p.in.id===inId && p.out.id===outId)) throw new Error('La coppia è cambiata.');
+  return saveSettings(uid,{templates:templates.map(t=>t.id===inId || t.id===outId?
+    {...t,direction:null,location:null}:t)});
 }
 
 /**
@@ -440,6 +516,8 @@ window.SettingsService = {
   // Core functions
   loadSettings,
   saveSettings,
+  getBedtime,
+  setBedtime,
   getCachedSettings: () => cachedSettings,
 
   // Tag functions
@@ -454,6 +532,9 @@ window.SettingsService = {
 
   // Template functions
   getTemplates,
+  templatePairs,
+  pairTemplates,
+  unpairTemplates,
   addTemplate,
   updateTemplate,
   deleteTemplate,

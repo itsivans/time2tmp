@@ -2,6 +2,11 @@
 
 /* Theme Variables (Warm Gold Brand) */
 :root, :root[data-theme="light"] {
+  --time-good:#08794b;
+  --time-bad:#b9364e;
+  --time-neutral:#596478;
+  --time-non:#7b8088;
+  --ink-time:#805a08;
   --brand: #c9a227;
   --brand-light: #f8f4e8;
   --brand-dark: #a8871f;
@@ -29,6 +34,11 @@
 }
 
 [data-theme="dark"] {
+  --time-good:#56d69b;
+  --time-bad:#ff8293;
+  --time-neutral:#c2c8d1;
+  --time-non:#949ba6;
+  --ink-time:#f2c757;
   --brand: #c9a227;
   --brand-light: #2a2518;
   --brand-dark: #a8871f;
@@ -282,6 +292,7 @@ input:focus, select:focus, textarea:focus {
   gap: 12px;
 }
 
+.install-prompt:not(.show) {visibility:hidden}
 .install-prompt.show {
   bottom: max(12px, env(safe-area-inset-bottom));
 }
@@ -416,6 +427,10 @@ a.btn:active {
 .text-center { text-align: center; }
 .animate-in { animation: fadeIn 0.3s ease-out; }
 .animate-up { animation: slideUp 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .animate-in, .animate-up { animation:none }
+  .ripple {animation-duration:1ms}
+}
 
 /* ===== Splash Screen ===== */
 .splash {

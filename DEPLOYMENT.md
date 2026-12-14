@@ -29,6 +29,15 @@ Il sito attuale su GitHub Pages viene pubblicato da `main` nella radice di
 Non aggiungere `.nojekyll` a questo ramo. Controllare dopo il deploy sia il
 commit pubblicato sia che prototipi e archivi restituiscano 404.
 Per un hosting diverso usare soltanto il contenuto di `dist/`.
+La versione 1.2.3 salva `bedtime` nelle preferenze personali. Prima di
+pubblicarla, verificare e distribuire le regole Firestore che consentono il
+campo facoltativo in formato HH:mm o null. Provare il salvataggio, la lettura
+da un secondo dispositivo e il ritorno al conto fino a mezzanotte. Il push
+su GitHub Pages aggiorna solo i file del sito.
+Per questa modifica è sufficiente `firebase deploy --only firestore:rules --project time-ff7ed`
+dopo aver confrontato le regole attive. Se le regole rifiutano il nuovo campo,
+l’orario resta locale e viene segnalato in Impostazioni. La sincronizzazione
+richiede un nuovo salvataggio esplicito, senza alcuna migrazione automatica.
 Applicare gli header di sicurezza equivalenti a quelli di
 `firebase.json` quando l'hosting lo consente; la CSP è presente anche nelle pagine.
 

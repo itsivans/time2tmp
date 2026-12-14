@@ -22,7 +22,9 @@ service cloud.firestore {
         && data.get('ownerId', userId) == userId;
     }
     function validSettings(data) {
-      return data.keys().hasOnly(['tags', 'tagMappings', 'templates', 'theme', 'language', 'version', 'updatedAt'])
+      return data.keys().hasOnly(['tags', 'tagMappings', 'templates', 'bedtime', 'theme', 'language', 'version', 'updatedAt'])
+        && (!('bedtime' in data) || data.bedtime == null || (data.bedtime is string
+          && data.bedtime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
         && (!('tags' in data) || (data.tags is map
           && data.tags.keys().hasAll(['custom', 'showDefaults'])
           && data.tags.keys().hasOnly(['custom', 'showDefaults'])

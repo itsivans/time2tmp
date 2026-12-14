@@ -1,5 +1,4 @@
 /* Sessions share the same visual language on Home and Statistics. */
-.install-prompt:not(.show) {visibility:hidden}
 [data-theme="dark"] .sessions {color-scheme:dark}
 .sessions {
   color-scheme:light;
@@ -11,12 +10,6 @@
   --gold:light-dark(#845b04,#f2c757);
   --honey:light-dark(#fbf6e8,#2e281b);
   --gold-edge:light-dark(#e9dbb9,#4a4028);
-  --sleep:light-dark(#7154c4,#b9a2ff);
-  --play:light-dark(#b74751,#f48d95);
-  --finance:light-dark(#077b65,#59d6b1);
-  --gym:light-dark(#2968a9,#83b8ff);
-  --food:light-dark(#a75812,#edb47a);
-  --work:light-dark(#5c6474,#bdc8dc);
   --round:17px;
   --pad:clamp(14px,2.3vw,24px);
   color:var(--type);

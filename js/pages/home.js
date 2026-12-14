@@ -24,31 +24,21 @@ $('#trustedDevice').checked = UserStorage.trusted();
       if (!document.hidden) updateTimeRemaining();
     });
 
-    // Time remaining bar update
+    function renderClock() {
+      const {value:bedtime}=SettingsService.getBedtime();
+      const {minutes,percent,configured,late}=TimeData.timeRemaining(new Date(),bedtime,HomeDay.lastWake());
+      const hours=Math.floor(minutes/60);
+      $('#timeLabel').textContent=!configured?'Tempo rimasto':(late?'Oltre le ':'A letto alle ')+bedtime;
+      const duration=[hours?hours+'h':'',minutes%60 || !hours?minutes%60+'m':''].filter(Boolean).join(' ');
+      $('#timeLeft').textContent=configured && !minutes?'È ora':duration;
+      $('#clockCard').classList.toggle('late',late && minutes>0);
+      $('#progressFill').style.width=percent+'%';
+      $('#percentText').textContent=configured?'Modifica l’orario di sonno':'Imposta l’orario di sonno';
+    }
     function updateTimeRemaining() {
-      const now = new Date();
-      const endOfDay = new Date(now);
-      endOfDay.setHours(24, 0, 0, 0);
       HomeDay.refreshDay();
       if (!customTime && document.activeElement !== $('#dateTime')) $('#dateTime').value = getLocalISODateTimeNow();
-
-      const remaining = endOfDay - now;
-      const hours = Math.floor(remaining / (1000 * 60 * 60));
-      const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
-
-      const startOfDay = new Date(now);
-      startOfDay.setHours(0, 0, 0, 0);
-      const totalDay = endOfDay - startOfDay;
-      const elapsed = now - startOfDay;
-      const percent = Math.round((elapsed / totalDay) * 100);
-
-      const timeLeftEl = document.getElementById('timeLeft');
-      const progressEl = document.getElementById('progressFill');
-      const percentEl = document.getElementById('percentText');
-
-      if (timeLeftEl) timeLeftEl.textContent = `${hours}h ${minutes}m`;
-      if (progressEl) progressEl.style.width = percent + '%';
-      if (percentEl) percentEl.textContent = `${percent}% completato`;
+      renderClock();
     }
     updateTimeRemaining();
     setInterval(updateTimeRemaining, 60000);
@@ -69,6 +59,19 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
     /* ===== Helpers ===== */
     function setMsg(t){ msg.textContent = t || ''; }
+
+    $('#dismissGuide').onclick=()=>{
+      const uid=auth.currentUser?.uid;
+      if(uid) UserStorage.set('guideDismissed',uid,true);
+      $('#firstSteps').hidden=true;
+    };
+
+    function refreshPreferences() {
+      populateTagDropdown();
+      renderTemplates();
+      HomeDay.refreshCategories();
+      renderClock();
+    }
 
     function updateWho(user){
       const nick = loadNick().trim();
@@ -160,35 +163,6 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
     /* ===== Quick Templates ===== */
 
-    /**
-     * Split templates into IN/OUT pairs (matched by location) and unpaired solos.
-     */
-    function buildTemplatePairs(templates) {
-      const locationMap = Object.create(null);
-      const unpaired = [];
-
-      templates.forEach(tpl => {
-        if (!tpl.location || !tpl.direction) {
-          unpaired.push(tpl);
-          return;
-        }
-        if (!locationMap[tpl.location]) locationMap[tpl.location] = { in: null, out: null };
-        locationMap[tpl.location][tpl.direction] = tpl;
-      });
-
-      const pairs = [];
-      Object.values(locationMap).forEach(pair => {
-        if (pair.in && pair.out) {
-          pairs.push(pair);
-        } else {
-          if (pair.in)  unpaired.push(pair.in);
-          if (pair.out) unpaired.push(pair.out);
-        }
-      });
-
-      return { pairs, unpaired };
-    }
-
     function makeTemplateChip(tpl, type) {
       const chip = document.createElement('button');
       chip.type = 'button';
@@ -219,7 +193,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       pairsGrid.innerHTML   = '';
       unpairedRow.innerHTML = '';
 
-      const { pairs, unpaired } = buildTemplatePairs(templates);
+      const { pairs, unpaired } = SettingsService.templatePairs(templates);
 
       // Paired rows
       if (pairs.length > 0) {
@@ -311,8 +285,10 @@ $('#trustedDevice').checked = UserStorage.trusted();
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
       HomeDay.stop();
+      $('#firstSteps').hidden=true;
       showManual(false);
       SettingsService.cleanupSettings();
+      renderClock();
       activityCounts.clear();
       updateSuggestionsDatalist();
       $('#activity').value = $('#nickInput').value = '';
@@ -344,7 +320,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
         HomeDay.start(user.uid, record => {
           setLast(record);
           saveLast(record, user.uid);
-        });
+          $('#firstSteps').hidden=!!record || UserStorage.get('guideDismissed',user.uid,false);
+        },renderClock);
         if (auth.currentUser?.uid !== user.uid) return;
 
         // Load activity suggestions for autocomplete
@@ -352,14 +329,9 @@ $('#trustedDevice').checked = UserStorage.trusted();
         if (auth.currentUser?.uid !== user.uid) return;
 
         // Load user settings and populate tag dropdown + templates
-        await SettingsService.loadSettings(user.uid, () => {
-          // Re-populate tags and templates when settings change (real-time sync)
-          populateTagDropdown();
-          renderTemplates();
-        });
+        await SettingsService.loadSettings(user.uid, refreshPreferences);
         if (auth.currentUser?.uid !== user.uid) return;
-        populateTagDropdown();
-        renderTemplates();
+        refreshPreferences();
 
         // Migrate localStorage settings (one-time)
         const migrated = await SettingsService.migrateLocalStorageSettings(user.uid);

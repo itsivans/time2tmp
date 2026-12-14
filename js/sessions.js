@@ -5,24 +5,16 @@ const SessionView = (() => {
   const dialog = $('#sessionDialog');
   const wide = matchMedia('(min-width:861px)');
   const icons = new Map([
-    ['sleep',['sleep','moon-star']], ['nap',['sleep','moon-star']],
-    ['gaming',['play','gamepad-2']], ['trading',['finance','chart-no-axes-combined']],
-    ['crypto',['finance','chart-no-axes-combined']], ['exercise',['gym','dumbbell']],
-    ['work',['work','briefcase-business']], ['study',['gym','book-open']],
-    ['survive',['food','utensils']], ['food',['food','utensils']], ['traffico',['gym','car']]
+    ['sleep','moon-star'], ['nap','moon-star'], ['gaming','gamepad-2'],
+    ['trading','chart-no-axes-combined'], ['crypto','chart-no-axes-combined'],
+    ['exercise','dumbbell'], ['work','briefcase-business'], ['study','book-open'],
+    ['survive','utensils'], ['food','utensils'], ['traffico','car']
   ]);
-  function style(tag) {
-    const key=String(tag).toLowerCase();
-    if(icons.has(key)) return icons.get(key);
-    const palette=['work','sleep','finance','gym','food','play'];
-    let hash=0;
-    for (const char of key) hash=(hash*31+char.charCodeAt(0))>>>0;
-    return [palette[hash%palette.length],'tag'];
-  }
-  const color = tag => 'var(--'+style(tag)[0]+')';
+  const tagIcon = tag => icons.get(String(tag).toLowerCase()) || 'tag';
+  const color = tag => 'var(--time-'+SettingsService.getTagCategory(tag)+')';
   const label = tag => tag==='Sleep'?'Sonno':escapeHtml(tag);
   const icon = (name,extra='') => `<svg aria-hidden="true" class="t-icon ${extra}" viewBox="0 0 24 24"><use href="${panel?'../':''}assets/icons/sessions.svg#${name}"></use></svg>`;
-  const token = tag => `<span class="t-token" style="--color:${color(tag)}">${icon(style(tag)[1])}</span>`;
+  const token = tag => `<span class="t-token" style="--color:${color(tag)}">${icon(tagIcon(tag))}</span>`;
   const arrow = () => icon('chevron-right','t-forward');
   const clockFormat = new Intl.DateTimeFormat('it-IT',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const dateShort = new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short'});
@@ -153,7 +145,7 @@ const SessionView = (() => {
     const main=tags.slice(0,3);
     if(tags.length && !main.includes(tag)) main[2]=tag;
     return main.map(t=>`<button data-action="tag" data-index="${tags.indexOf(t)}" aria-pressed="${t===tag}"
-      style="--color:${color(t)}" title="${escapeHtml(t)}">${icon(style(t)[1])}<span>${label(t)}</span></button>`).join('')+
+      style="--color:${color(t)}" title="${escapeHtml(t)}">${icon(tagIcon(t))}<span>${label(t)}</span></button>`).join('')+
       (tags.length>3?`<button class="t-more" data-action="more" aria-label="Altri tag">${icon('ellipsis')}</button>`:'');
   }
 

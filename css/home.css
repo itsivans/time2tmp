@@ -15,7 +15,6 @@ a:hover { text-decoration:underline; }
 .top-tools,.day-heading,.templates-header,.report { justify-content:space-between; }
 .row { flex-wrap:wrap; margin:12px 0; }
 .row > * { flex:auto; }
-.install-prompt:not(.show) { visibility:hidden; }
 .top-tools { min-height:72px; border-bottom:1px solid var(--line); }
 .wordmark { font-size:25px; letter-spacing:-1px; font-weight:750; gap:7px; }
 .wordmark small { font-size:11px; padding:3px 6px; background:var(--brand-light); color:var(--ink); border-radius:6px; letter-spacing:0; }
@@ -52,7 +51,16 @@ h2 { font-size:20px; }
 .summary > div:last-child { background:var(--brand-light); }
 .summary .progress-bar { height:5px; border-radius:5px; margin:4px 0; background:var(--border); }
 #progressFill { background:var(--brand); }
-#percentText { position:absolute; clip-path:inset(50%); }
+#percentText { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#clockLink {display:grid;gap:4px;color:inherit;font-weight:400}
+#clockLink span {white-space:nowrap}
+#clockLink strong {font-weight:700}
+#clockCard.late :is(strong,span) {color:var(--time-bad)}
+#clockCard.late #progressFill {background:var(--time-bad)}
+#firstSteps:not([hidden]) {display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;padding:6px 12px 6px 16px;border:1px solid var(--line);border-radius:14px;background:var(--brand-light)}
+#firstSteps a {display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;flex:1;padding:8px 0}
+#firstSteps strong {color:var(--text);font-size:15px}
+#dismissGuide {width:44px;background:transparent;border:0;font-size:20px}
 .home-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
 .home-grid section { min-width:0; }
 .templates-header { margin-bottom:18px; }
@@ -66,6 +74,17 @@ input[type=datetime-local],input[type=time] { appearance:none; min-height:46px; 
 #addBtn { width:100%; min-height:50px; }
 #dayChart { display:flex; gap:2px; border-radius:8px; overflow:hidden; }
 #dayChart span { height:10px; min-width:1px; }
+#dayColors {margin-top:-9px}
+#dayColors summary {display:flex;align-items:center;gap:10px;min-height:40px;list-style:none;cursor:pointer}
+#dayColors summary::-webkit-details-marker {display:none}
+#dayColors summary::after {content:"";width:6px;height:6px;transform:rotate(45deg);border:solid var(--soft);border-width:0 1.5px 1.5px 0;margin:-3px 4px 0 0}
+#dayColors[open] summary::after {transform:rotate(225deg);margin-top:4px}
+#dayColors[open] {padding-bottom:10px;border-bottom:1px solid var(--edge)}
+#dayChart {flex:1}
+#dayLegend {display:grid;gap:8px;margin-bottom:12px}
+#dayLegend>div {display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:10px;font-size:14px}
+#dayLegend i {width:10px;height:10px;border-radius:50%}
+#dayLegend strong {font-variant-numeric:tabular-nums}
 #timeline { list-style:none; padding:0; margin:10px 0; }
 #timeline li { display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:6px }
 #timeline .edit-record { width:40px;min-height:44px }
@@ -116,7 +135,8 @@ dialog input,dialog select { margin-top:4px; font-size:16px; }
 }
 @media(max-width:370px) {
   .when-tag { grid-template-columns:1fr; }
-  .summary span { min-height:28px; }
+  .summary span {font-size:11px}
+  .summary > div {padding-inline:6px}
   .summary strong { font-size:18px; }
   .wordmark small { display:none; }
   .statuschip .who { max-width:11vw; }
