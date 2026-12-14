@@ -54,6 +54,24 @@ statistiche usano il calcolo condiviso in `js/data-model.js`.
 Con le impostazioni predefinite, Entertainment è neutro entro il 20% del tempo
 gestibile. L'eccedenza viene classificata come spreco.
 
+## Sessioni
+
+Toccare una riga di Oggi per vedere la durata intera e la quota di ciascuna
+data. La matita continua ad aprire la modifica. In Statistiche selezionare un
+tag e alternare Giorni e Sessioni. La data in alto apre il selettore del periodo.
+
+- Un evento chiude una sessione con il proprio tag. Due eventi distinti con lo
+  stesso tag restano separati. A parità di orario si ignora la durata nulla.
+- La sessione conta nel giorno di fine, anche se finisce alle 00:00. Per Sleep
+  si usa la data del risveglio. Se manca il riferimento del giorno precedente
+  il conteggio parte da mezzanotte e il dettaglio lo segnala.
+- Giorni divide il tempo a mezzanotte. I totali del periodo possono differire
+  se una sessione attraversa l'inizio o la fine del periodo. La media giornaliera
+  usa tutte le date selezionate. La media per sessione usa gli eventi di chiusura.
+- Lo Sleep automatico compare solo nei totali giornalieri e nei riepiloghi.
+  Le sessioni usano gli orari delle attività registrate. Nessuna sessione viene
+  scritta su Firestore.
+
 ## Dati locali e dispositivi condivisi
 
 La persistenza su disco è disattivata per impostazione predefinita. La casella

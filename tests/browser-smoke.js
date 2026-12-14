@@ -5,7 +5,7 @@ const http = require('node:http');
 const assert = require('node:assert/strict');
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(__dirname,'../dist');
-const mime = {'.js':'application/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.png':'image/png'};
+const mime = {'.js':'application/javascript','.css':'text/css','.json':'application/json','.html':'text/html','.png':'image/png','.svg':'image/svg+xml'};
 const headers = require('../firebase.json').hosting.headers[0].headers;
 const server = http.createServer((request,response) => {
   const pathname = new URL(request.url,'http://local').pathname;
@@ -90,6 +90,8 @@ const server = http.createServer((request,response) => {
     await page.getByText('La registrazione è cambiata.',{exact:false}).waitFor();
     assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/d').activity),'Da altro dispositivo');checks++;
     await page.locator('#cancelEdit').click();
+    assert.equal(await page.locator('#activity').isVisible(),false);checks++;
+    await page.locator('#toggleManual').click();
     await page.locator('#activity').fill('Attività manuale');
     await page.locator('#tag').selectOption('Study');
     await page.locator('#dateTime').fill('2026-12-11T13:45');
@@ -118,7 +120,12 @@ const server = http.createServer((request,response) => {
       fixtureNotify();
     });
     await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='2m');
-    assert.match(await page.locator('#timeline').innerText(),/Sleep · 2m/);checks++;
+    assert.equal(await page.locator('#timeline .t-duration').innerText(),'2m oggi');checks++;
+    assert.match(await page.locator('#timeline em').innerText(),/9h 28m totali/);checks++;
+    await page.locator('#timeline .t-event').click();
+    assert.equal(await page.locator('#sessionDialog .t-total b').innerText(),'9h 28m');checks++;
+    assert.deepEqual(await page.locator('#sessionDialog .t-duration').allInnerTexts(),['9h 26m','2m']);checks++;
+    await page.locator('#sessionDialog .t-x').click();
     await page.clock.setFixedTime(new Date('2026-12-11T14:35:00+01:00'));
     await page.evaluate(()=>updateTimeRemaining());
     await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===6);
@@ -172,6 +179,13 @@ const server = http.createServer((request,response) => {
     assert.equal(await page.locator('#periodSleep').innerText(),'Sleep automatico nel periodo · 24h');checks++;
     assert.equal(await page.locator('#daySleep').innerText(),'Sleep · 24h (automatico 24h)');checks++;
     assert.equal(await page.locator('#d_avail').innerText(),'0m');checks++;
+    await page.locator('#sessionFilters button').filter({hasText:'Sonno'}).click();
+    await page.locator('#sessionDays').click();
+    assert.equal(await page.locator('#sessionResults .t-data-row').count(),1);checks++;
+    assert.match(await page.locator('#sessionResults .t-data-row').innerText(),/Automatico/);checks++;
+    await page.locator('#sessionFull').click();
+    assert.equal(await page.locator('#sessionResults .t-data-row').count(),0);checks++;
+    assert.match(await page.locator('#sessionResults').innerText(),/Nessuna sessione/);checks++;
     const cachedTotal=await page.evaluate(async()=>{
       const cache = {
         where(){return this;}, orderBy(){return this;}, limit(){return this;},
@@ -256,7 +270,8 @@ const server = http.createServer((request,response) => {
     await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Importazione completata'));
     assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/restored').activity),'Ripristinata');checks++;
     await context.close();
+    await require('./session-flow.js')(browser,base);
     assert.deepEqual(failures,[]);
-    console.log(JSON.stringify({browser:browser.version(),checks,backend:'local fixtures only',errors:failures},null,2));
+    console.log(JSON.stringify({browser:browser.version(),checks,sessionFlow:'passed',backend:'local fixtures only',errors:failures},null,2));
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error.stack);server.close();process.exitCode=1;});

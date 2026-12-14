@@ -17,10 +17,10 @@
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
 <!-- External JavaScript modules -->
-<script src="../js/data-model.js?v=121"></script>
+<script src="../js/data-model.js?v=122"></script>
 <script src="../js/user-storage.js"></script>
 <script src="../js/config.js"></script>
-<script src="../js/utils.js?v=121"></script>
+<script src="../js/utils.js?v=122"></script>
 <script src="../js/theme.js"></script>
 <script src="../js/settings-service.js"></script>
 
@@ -176,16 +176,49 @@
   .ngx .chip { font-size:12px; border:1px solid var(--warn); color: var(--warn); padding:4px 8px; border-radius:999px; }
   .ngx .chip button { margin-left:6px; border:none; background:transparent; color:inherit; cursor:pointer; }
 </style>
+<link rel="stylesheet" href="../css/sessions.css?v=122">
 </head>
 <body>
-<header>
-  <h1>Statistiche</h1>
-  <div class="right">
-    <span id="userLabel" class="muted">—</span>
-    <a href="settings.html" class="toggle" title="Impostazioni" style="text-decoration:none;">⚙️</a>
-    <a class="btn" href="../index.html">↩︎ Inserimento</a>
+<div class="sessions stats-shell" id="sessioni">
+  <div class="t-wrap">
+    <div class="t-bar">
+      <a class="t-brand" href="../index.html"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#clock-3"></use></svg>time</a>
+      <span id="userLabel" class="muted"></span>
+      <nav class="t-links" aria-label="Navigazione">
+        <a href="../index.html">Oggi</a>
+        <a href="#sessioni" aria-current="page">Statistiche</a>
+      </nav>
+      <button id="themeBtn" class="t-square" aria-label="Cambia tema"></button>
+      <a href="settings.html" aria-label="Impostazioni"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#settings"></use></svg></a>
+    </div>
+    <section id="sessionExplorer" aria-label="Statistiche per tag">
+      <div class="t-title">
+        <h1>Statistiche
+          <button type="button" class="t-period" id="sessionPeriod" aria-controls="sessionRange" aria-expanded="false">
+            <svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#calendar-days"></use></svg>
+            <span id="sessionDates">Periodo</span>
+          </button>
+        </h1>
+        <div class="t-tabs" role="group" aria-label="Raggruppa per">
+          <button id="sessionDays" data-action="days" aria-pressed="false"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#calendar-days"></use></svg>Giorni</button>
+          <button id="sessionFull" data-action="sessions" aria-pressed="true"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#layers"></use></svg>Sessioni</button>
+        </div>
+      </div>
+      <div class="t-range" id="sessionRange" hidden>
+        <label>Periodo<select id="perType">
+          <option value="week" selected>Ultimi 7 giorni</option>
+          <option value="month">Da inizio mese</option>
+          <option value="year">Da inizio anno</option>
+        </select></label>
+        <label>Fino al<input type="date" id="perEnd" min="1970-01-01" required></label>
+        <button id="perApply">Applica</button>
+      </div>
+      <div class="t-filters" id="sessionFilters" role="group" aria-label="Tag nel periodo"></div>
+      <div id="sessionResults" aria-live="polite">Caricamento…</div>
+    </section>
+    <dialog id="sessionDialog" class="t-box t-modal" aria-label="Dettaglio"></dialog>
   </div>
-</header>
+</div>
 
 <div class="wrap">
   <!-- CONTROLLI GIORNO -->
@@ -270,17 +303,7 @@
   <!-- PERIODO -->
   <section class="card">
     <h2 class="title">Periodo</h2>
-    <div class="toolbar" style="justify-content:center">
-      <span class="muted">Tipo:</span>
-      <select id="perType">
-        <option value="week" selected>Settimana</option>
-        <option value="month">Mese</option>
-        <option value="year">Anno</option>
-      </select>
-      <span class="muted">Fine periodo:</span>
-      <input type="date" id="perEnd">
-      <button id="perApply" class="toggle">Applica</button>
-    </div>
+    <div class="toolbar" style="justify-content:center"><button class="toggle" id="editPeriod">Cambia periodo</button></div>
 
     <div class="row" style="margin-top:6px">
       <div class="col">
@@ -368,6 +391,7 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/pages/statistics.js?v=121"></script>
+<script src="../js/sessions.js?v=122"></script>
+<script src="../js/pages/statistics.js?v=122"></script>
 </body>
 </html>

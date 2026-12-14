@@ -150,6 +150,60 @@
     }
     return segments;
   }
+  // One explicit closing marker = one session, even when two consecutive tags match.
+  // Only the immediately preceding date can supply an overnight start.
+  function activitySessions(items) {
+    const markers = items.filter(item => !item.automatic && validTimestamp(item.timestamp))
+      .map(item => ({item, day:localTimestamp(item.timestamp).slice(0,10), end:Date.parse(item.timestamp)}))
+      .sort((a,b) => a.end - b.end);
+    const sessions = [];
+    for (const [index, marker] of markers.entries()) {
+      const {item, day, end} = marker;
+      const previous = markers[index-1];
+      const midnight = new Date(day + 'T00:00:00').getTime();
+      const linked = previous && (previous.day === day || previous.day === shiftDate(day,-1));
+      const start = linked ? previous.end : midnight;
+      if (end <= start) continue;
+      const parts = [];
+      if (start < midnight) parts.push({day:previous.day, start, end:midnight});
+      if (end > midnight) parts.push({day, start:Math.max(midnight,start), end});
+      sessions.push({id:item.id, tag:item.tag, activity:item.activity, day, start, end, parts, fromMidnight:!linked});
+    }
+    return sessions;
+  }
+
+  // Filter by closing date for full sessions, by intersection for calendar days.
+  function sessionRows(sessions, tag, first, last, byDay, automatic = []) {
+    const rows = new Map();
+    const inRange = date => date >= first && date <= last;
+    for (const session of sessions) {
+      if (session.tag !== tag) continue;
+      if (!byDay) {
+        if (inRange(session.day)) rows.set(session.end, {
+          day:session.day, parts:session.parts, session, ms:session.end-session.start
+        });
+        continue;
+      }
+      for (const part of session.parts) {
+        if (!inRange(part.day)) continue;
+        if (!rows.has(part.day)) rows.set(part.day,{day:part.day, parts:[], ms:0});
+        const row = rows.get(part.day);
+        row.parts.push({...part, session});
+        row.ms += part.end - part.start;
+      }
+    }
+    if (byDay && tag === 'Sleep') {
+      for (const part of automatic) {
+        if (!part.automatic || part.day < AUTO_SLEEP_FROM || !inRange(part.day)) continue;
+        if (!rows.has(part.day)) rows.set(part.day,{day:part.day, parts:[], ms:0});
+        const row = rows.get(part.day);
+        row.parts.push(part);
+        row.ms += part.end - part.start;
+      }
+    }
+    return [...rows.values()].sort((a,b)=>b.parts.at(-1).end-a.parts.at(-1).end);
+  }
+
   function summarizeDay(items, ymd, category, extra = [], asOf = Date.now()) {
     const start = new Date(ymd + 'T00:00:00'), end = new Date(start);
     end.setDate(end.getDate() + 1);
@@ -172,13 +226,23 @@
     const perTag = Object.create(null);
     let non = merged.reduce((sum, range) => sum + (range[1] - range[0]) / 60000, 0), good = 0, neutral = 0, bad = 0, entertainment = 0;
     const segments = daySegments(items, ymd, asOf);
+    const automaticParts = [];
     let coverage = 0, automaticSleep = 0;
     for (const block of segments) {
       const span = (block.end - block.start) / 60000;
       coverage += span;
       const overlap = merged.reduce((sum, range) => sum + Math.max(0, Math.min(block.end, range[1]) - Math.max(block.start, range[0])) / 60000, 0);
       const minutes = span - overlap;
-      if (block.automatic) automaticSleep += minutes;
+      if (block.automatic) {
+        automaticSleep += minutes;
+        let cursor = block.start;
+        for (const [from,to] of merged) {
+          if (to <= cursor) continue;
+          if (from > cursor) automaticParts.push({day:ymd, start:cursor, end:from, automatic:true});
+          cursor = to;
+        }
+        if (cursor < block.end) automaticParts.push({day:ymd, start:cursor, end:block.end, automatic:true});
+      }
       const tag = typeof block.tag === 'string' ? block.tag : '';
       perTag[tag] = (perTag[tag] || 0) + minutes;
       const cat = category(tag);
@@ -193,7 +257,7 @@
     neutral += tolerated;
     bad += entertainment - tolerated;
     const total = good + neutral + bad + non;
-    return {perTag, good, neutral, bad, non, avail, total, coverage, automaticSleep, dayMinutes, health: total > 0 ? (good > bad ? 'good' : bad > good ? 'bad' : 'neutral') : null};
+    return {perTag, good, neutral, bad, non, avail, total, coverage, automaticSleep, automaticParts, dayMinutes, health: total > 0 ? (good > bad ? 'good' : bad > good ? 'bad' : 'neutral') : null};
   }
   function backup(input, scope = 'user') {
     if (!object(input)) throw new Error('Backup non valido');
@@ -225,6 +289,6 @@
     if (input.local?.extraNon) local.extraNon = extraNon(input.local.extraNon);
     return {documents: result, local};
   }
-  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, daySegments, summarizeDay, backup};
+  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, daySegments, activitySessions, sessionRows, summarizeDay, backup};
   if (typeof module !== 'undefined') module.exports = root.TimeData;
 })(typeof window !== 'undefined' ? window : globalThis);

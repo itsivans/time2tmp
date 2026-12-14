@@ -1,7 +1,8 @@
-const CACHE_NAME = 'time-1.2.1-v19';
+const CACHE_NAME = 'time-1.2.2-v20';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
+  'assets/icons/sessions.svg', 'css/sessions.css', 'js/sessions.js',
   'css/home.css', 'css/shared.css', 'css/theme.css', 'js/pretheme.js', 'js/data-model.js',
   'js/user-storage.js', 'js/config.js', 'js/utils.js', 'js/theme.js',
   'js/settings-service.js', 'js/ui-enhancements.js', 'js/backup-service.js',
@@ -10,7 +11,9 @@ const PUBLIC_ASSETS = [
 ];
 const VERSIONED = [
   ...['js/config.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12'),
-  ...['js/data-model.js','js/utils.js','js/pages/home-day.js','js/pages/calendar.js','js/pages/statistics.js'].map(file => file + '?v=121')
+  ...['js/data-model.js','js/utils.js','js/pages/calendar.js'].map(file => file + '?v=121'),
+  ...['css/home.css','css/sessions.css','js/data-model.js','js/utils.js','js/sessions.js',
+    'js/pages/home-day.js','js/pages/home.js','js/pages/statistics.js'].map(file => file + '?v=122')
 ];
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);

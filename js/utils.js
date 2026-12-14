@@ -206,22 +206,27 @@ function todayYMD() {
 
 // Read the date range plus the first closing event on the following date.
 // One bounded lookup per range, even for an entire year.
-async function loadActivityWindow(collection, start, endExclusive) {
+function lastActivityBefore(collection, date) {
+  return collection.where('timestamp','>=',TimeData.shiftDate(date,-1)+'T00:00')
+    .where('timestamp','<',date+'T00:00').orderBy('timestamp','desc').limit(1);
+}
+async function loadActivityWindow(collection, start, endExclusive, includePrevious = false) {
   const range = (from, to) => collection
     .where('timestamp','>=', from + 'T00:00')
     .where('timestamp','<', to + 'T00:00')
     .orderBy('timestamp','asc');
-  const [records, boundary] = await Promise.all([
+  const [records, boundary, previous] = await Promise.all([
     range(start, endExclusive).get(),
-    range(endExclusive, TimeData.shiftDate(endExclusive, 1)).limit(1).get()
+    range(endExclusive, TimeData.shiftDate(endExclusive, 1)).limit(1).get(),
+    includePrevious ? lastActivityBefore(collection,start).get() : null
   ]);
   const items = [];
-  for (const doc of [...records.docs, ...boundary.docs]) {
+  for (const doc of [...(previous?.docs || []), ...records.docs, ...boundary.docs]) {
     try { items.push({...TimeData.activity(doc.data()), id:doc.id}); }
     catch (_) { console.warn('Attività ignorata: dati non validi', doc.id); }
   }
   // An incomplete offline cache is not proof of an empty day.
-  const asOf = records.metadata?.fromCache || boundary.metadata?.fromCache ? 0 : Date.now();
+  const asOf = records.metadata?.fromCache || boundary.metadata?.fromCache || previous?.metadata?.fromCache ? 0 : Date.now();
   return {items, asOf};
 }
 

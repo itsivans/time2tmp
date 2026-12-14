@@ -136,13 +136,27 @@ function bindNgxControls(){
 }
 
 /* ===== Periodo ===== */
+let periodRequest=0;
 async function renderPeriod(uid){
+  if (!uid || auth.currentUser?.uid !== uid) return;
+  const request=++periodRequest;
   const type=$('#perType').value;
   const endYmd=$('#perEnd').value||todayYMD();
-  const startYmd=(type==='week')?addDaysYMD(endYmd,-6):(type==='month'?`${endYmd.slice(0,7)}-01`:`${endYmd.slice(0,4)}-01-01`);
   if (!TimeData.validDate(endYmd)) return;
-  const {items, asOf}=await loadActivityWindow(col(uid), startYmd, addDaysYMD(endYmd,1));
-  if (uid !== currentUid || ($('#perEnd').value || todayYMD()) !== endYmd || $('#perType').value !== type) return;
+  const startYmd=(type==='week')?addDaysYMD(endYmd,-6):(type==='month'?`${endYmd.slice(0,7)}-01`:`${endYmd.slice(0,4)}-01-01`);
+  const valid=()=>request===periodRequest && uid===currentUid && auth.currentUser?.uid===uid;
+  let windowData;
+  try {
+    windowData=await loadActivityWindow(col(uid), startYmd, addDaysYMD(endYmd,1),true);
+  } catch (_) {
+    if(valid()) {
+      SessionView.reset();
+      $('#sessionResults').textContent='Periodo non disponibile. Riprova quando sei online.';
+    }
+    return;
+  }
+  if (!valid() || ($('#perEnd').value || todayYMD()) !== endYmd || $('#perType').value !== type) return;
+  const {items, asOf}=windowData;
 
   const byDate=new Map();
   for (const row of items) {
@@ -151,6 +165,7 @@ async function renderPeriod(uid){
     byDate.get(key).push(row);
   }
   const days=[], serGood=[],serNeutral=[],serBad=[], perTagAll=Object.create(null);
+  const automatic=[];
   let automaticSleep=0;
   for(let d=startYmd; d<=endYmd; d=addDaysYMD(d,1)){
     days.push(d);
@@ -158,11 +173,14 @@ async function renderPeriod(uid){
     const next = byDate.get(addDaysYMD(d,1))?.[0];
     const t=daySummary(next ? [...rows,next] : rows,d,uid,asOf);
     automaticSleep += t.automaticSleep;
+    automatic.push(...t.automaticParts);
     const perTag=t.perTag;
     serGood.push(percent(t.good,t.avail)); serNeutral.push(percent(t.neutral,t.avail)); serBad.push(percent(t.bad,t.avail));
     for (const [tag,min] of Object.entries(perTag)){ if(tagCategory(tag)!=='non') perTagAll[tag]=(perTagAll[tag]||0)+min; }
   }
 
+  SessionView.update(items,startYmd,endYmd,automatic,!asOf);
+  $('#editPeriod').textContent=$('#sessionDates').textContent+' · Cambia periodo';
   $('#periodSleep').textContent = automaticSleep ? 'Sleep automatico nel periodo · ' + fmtHM(automaticSleep) : '';
   destroyChart(perTrend);
   perTrend=new Chart(document.getElementById('perTrend').getContext('2d'),{
@@ -470,6 +488,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     await window.firebaseReady;
     if(auth.currentUser?.uid !== u?.uid) return;
     cleanupRealtime();
+    SessionView.reset();
     SettingsService.cleanupSettings();
     if(!u){ currentUid=null; location.href='../index.html'; return; }
     currentUid=u.uid; $('#userLabel').textContent=u.email||u.uid;
@@ -506,7 +525,16 @@ document.addEventListener('DOMContentLoaded', ()=>{
   $('#dayPick').addEventListener('change', renderAll);
 
   // periodo grafici
-  $('#perApply').addEventListener('click', ()=> renderPeriod(currentUid));
+  $('#perApply').addEventListener('click', ()=>{
+    if(!$('#perEnd').reportValidity()) return;
+    if(!$('#sessionRange').hidden) $('#sessionPeriod').click();
+    renderPeriod(currentUid);
+  });
+  $('#editPeriod').addEventListener('click', ()=>{
+    if($('#sessionRange').hidden) $('#sessionPeriod').click();
+    $('#sessionExplorer').scrollIntoView();
+    $('#perType').focus({preventScroll:true});
+  });
 
   // gear panel
   const renderMapList = ()=>{
@@ -590,8 +618,10 @@ document.addEventListener('DOMContentLoaded', ()=>{
 async function renderAll(){
   const ymd=$('#dayPick').value;
   $('#loading').textContent='Caricamento…';
-  await renderDay(currentUid, ymd);
-  await renderPeriod(currentUid);
+  const uid=currentUid;
+  if(!uid || auth.currentUser?.uid!==uid) return;
+  await Promise.all([renderDay(uid, ymd),renderPeriod(uid)]);
+  if(uid!==currentUid || auth.currentUser?.uid!==uid || $('#dayPick').value!==ymd) return;
   renderNgxUI(currentUid, ymd);
   dayProgress(ymd);
   $('#loading').textContent='Pronto';

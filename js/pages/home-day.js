@@ -14,13 +14,6 @@ const HomeDay = (() => {
     return Math.floor(minutes / 60) + 'h' + (minutes % 60 ? ' ' + minutes % 60 + 'm' : '');
   }
 
-  function color(tag) {
-    const palette = ['#5186cc', '#9974cc', '#36a580', '#e4a241', '#db7880', '#789299'];
-    let hash = 0;
-    for (const char of String(tag)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-    return palette[hash % palette.length];
-  }
-
   function element(tag, text) {
     const node = document.createElement(tag);
     if (text != null) node.textContent = text;
@@ -37,7 +30,9 @@ const HomeDay = (() => {
   }
 
   function render(scope, rows) {
-    const segments = TimeData.daySegments(rows, scope.day);
+    const segments = TimeData.daySegments(rows, scope.day, 0);
+    const sessions = new Map(TimeData.activitySessions(scope.previous?[scope.previous,...rows]:rows)
+      .filter(s=>s.day===scope.day).map(s=>[s.id,s]));
     const durations = new Map(segments.map(item => [item.id, item.end - item.start]));
     const last = rows.at(-1);
     $('#trackedTime').textContent = duration(segments.reduce((sum, item) => sum + item.end - item.start, 0));
@@ -53,28 +48,41 @@ const HomeDay = (() => {
       if (ms) {
         const bar = element('span');
         bar.style.flexGrow = String(ms);
-        bar.style.backgroundColor = color(row.tag);
+        bar.style.backgroundColor = SessionView.color(row.tag);
         chart.append(bar);
       }
       const item = element('li');
+      const whole = sessions.get(row.id);
+      const event = element('button');
+      event.type = 'button';
+      event.className = 't-event';
+      event.style.setProperty('--color',SessionView.color(row.tag));
       const time = element('time', row.timestamp.slice(11, 16));
       time.dateTime = row.timestamp;
-      const marker = element('span');
-      marker.className = 'marker';
-      const dot = element('i');
-      dot.style.backgroundColor = ms ? color(row.tag) : '#a2a3a6';
-      marker.append(dot);
+      event.append(time);
+      event.insertAdjacentHTML('beforeend',SessionView.token(row.tag));
       const direction = ['in', 'out'].includes(row.direction) ? ' · ' + row.direction.toUpperCase() : '';
-      const description = element('div', String(row.activity || 'Attività') + direction);
-      description.className = 'record';
-      const detail = ms ? duration(ms) : row === rows[0] ? 'Inizio giornata' : 'Stesso orario';
-      description.append(element('small', String(row.tag || '') + ' · ' + detail));
+      const description = element('span');
+      description.className = 't-tagname';
+      const detail = element('small',row.tag);
+      const overnight = whole && whole.parts[0].day !== scope.day;
+      if (overnight) detail.append(element('em',' · '+duration(whole.end-whole.start)+' totali'));
+      if (!whole) detail.append(row === rows[0] ? ' · Inizio giornata' : ' · Stesso orario');
+      description.append(element('b', row.activity+direction),detail);
+      const elapsed = element('span',duration(ms||0)+(overnight?' oggi':''));
+      elapsed.className = 't-duration';
+      event.append(description,elapsed);
+      if(whole) {
+        event.setAttribute('aria-haspopup','dialog');
+        event.onclick = () => {if(current(scope)) SessionView.showSession(whole);};
+      } else event.disabled=true;
       const button = element('button');
       button.type = 'button';
+      button.className = 't-square edit-record';
       button.setAttribute('aria-label', 'Modifica ' + row.activity + ' delle ' + time.textContent);
       button.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>';
       button.addEventListener('click', () => openEdit(scope, row));
-      item.append(time, marker, description, button);
+      item.append(event, button);
       list.append(item);
     }
   }
@@ -129,11 +137,13 @@ const HomeDay = (() => {
   function stop() {
     if (session) {
       session.unsubscribeDay();
+      session.unsubscribePrevious();
       session.unsubscribeLast();
     }
     session = null;
     editing = null;
     dialog.close();
+    SessionView.reset();
     $('#editForm').reset();
     $('#editTag').replaceChildren();
     list.replaceChildren();
@@ -149,7 +159,7 @@ const HomeDay = (() => {
     stop();
     const day = getLocalISODateTimeNow().slice(0, 10);
     const collection = db.collection('users/' + uid + '/activities');
-    const scope = session = {uid, day, collection, onLast};
+    const scope = session = {uid, day, collection, onLast, previous:null, rows:null};
     $('#todayDate').textContent = new Date().toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
     scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot(snapshot => {
       if (current(scope) && !(snapshot.empty && snapshot.metadata?.fromCache)) onLast(snapshot.docs[0]?.data() || null);
@@ -157,12 +167,28 @@ const HomeDay = (() => {
       if (current(scope)) $('#lastRecord').textContent = 'Ultima attività non disponibile';
     });
     const tomorrow = TimeData.shiftDate(day, 1);
+    scope.unsubscribePrevious = lastActivityBefore(collection,day).onSnapshot(snapshot=>{
+      if(!current(scope)) return;
+      const doc=snapshot.docs[0];
+      let previous=null;
+      if(doc) {
+        try { previous={...TimeData.activity(doc.data()),id:doc.id}; }
+        catch (_) { /* Invalid records cannot extend a session. */ }
+      }
+      if(previous?.timestamp===scope.previous?.timestamp) return;
+      scope.previous=previous;
+      if(scope.rows) render(scope,scope.rows);
+    },()=>{
+      if(current(scope)) status('error','Inizio di ieri non disponibile');
+    });
     scope.unsubscribeDay = collection.where('timestamp','>=',day).where('timestamp','<',tomorrow)
       .orderBy('timestamp').onSnapshot({includeMetadataChanges:true}, snapshot => {
         if (!current(scope)) return;
-        const rows = snapshot.docs.map(doc => ({...doc.data(), id:doc.id}))
-          .filter(row => TimeData.validTimestamp(row.timestamp));
-        render(scope, rows);
+        scope.rows = snapshot.docs.flatMap(doc => {
+          try { return [{...TimeData.activity(doc.data()), id:doc.id}]; }
+          catch (_) { return []; }
+        });
+        render(scope, scope.rows);
         if (snapshot.metadata?.hasPendingWrites) status('waiting','Invio in attesa');
         else if (!navigator.onLine) status('offline','Offline');
         else if (snapshot.metadata?.fromCache) status('cached','Dati locali');

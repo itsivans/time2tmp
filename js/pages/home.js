@@ -53,10 +53,18 @@ $('#trustedDevice').checked = UserStorage.trusted();
     updateTimeRemaining();
     setInterval(updateTimeRemaining, 60000);
 
+    const manualToggle = $('#toggleManual');
+    function showManual(open) {
+      manualToggle.setAttribute('aria-expanded',String(open));
+      manualToggle.textContent = open ? '− Chiudi inserimento' : '＋ Altra attività';
+      if(open) $('#activity').focus();
+    }
+    manualToggle.onclick = () => showManual(manualToggle.getAttribute('aria-expanded')!=='true');
+
     // Initialize keyboard shortcuts
     initKeyboardShortcuts({
-      'ctrl+k': () => !$('#editDialog').open && $('#activity').focus(),
-      'ctrl+enter': () => !$('#editDialog').open && $('#addBtn').click()
+      'ctrl+k': () => !$('dialog[open]') && showManual(true),
+      'ctrl+enter': () => !$('dialog[open]') && $('#addBtn').offsetWidth && $('#addBtn').click()
     });
 
     /* ===== Helpers ===== */
@@ -303,6 +311,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
       HomeDay.stop();
+      showManual(false);
       SettingsService.cleanupSettings();
       activityCounts.clear();
       updateSuggestionsDatalist();
@@ -495,6 +504,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       if ($('#activity').value.trim() === activity && $('#tag').value === tag && (!customTime || $('#dateTime').value === dateTime)) {
         customTime = false;
         $('#activity').value = ''; $('#dateTime').value = getLocalISODateTimeNow(); $('#tag').value = '';
+        showManual(false);
       }
       setMsg('');
       showToast('✅ Attività inserita');

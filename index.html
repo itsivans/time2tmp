@@ -17,17 +17,18 @@
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
   <!-- External JavaScript modules -->
-  <script src="js/data-model.js?v=121"></script>
+  <script src="js/data-model.js?v=122"></script>
 <script src="js/user-storage.js"></script>
 <script src="js/config.js?v=12"></script>
-  <script src="js/utils.js?v=121"></script>
+  <script src="js/utils.js?v=122"></script>
   <script src="js/theme.js"></script>
   <script src="js/settings-service.js?v=12"></script>
 
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css">
 
-  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/home.css?v=122">
+  <link rel="stylesheet" href="css/sessions.css?v=122">
 </head>
 <body class="preauth">
   <div class="container">
@@ -45,6 +46,7 @@
       <div class="wordmark"><span aria-hidden="true"></span>time <small>1.2</small></div>
       <div id="statuschip" class="statuschip" aria-live="polite">
         <button id="who" class="who" title="Clicca per impostare un nickname (solo su questo dispositivo)"></button>
+        <a class="stats-link" href="pages/statistics.html#sessioni">Statistiche</a>
         <button id="themeBtn" aria-label="Cambia tema"></button>
         <a href="pages/settings.html" aria-label="Impostazioni" class="icon-btn" title="Impostazioni" style="text-decoration:none;">⚙️</a>
         <button id="logoutBtn" title="Logout" aria-label="Logout">🚪</button>
@@ -105,6 +107,8 @@
             <div class="tpl-pairs-grid" id="tplPairsGrid"></div>
             <div class="tpl-unpaired-row" id="tplUnpairedRow"></div>
           </div>
+          <button type="button" class="primary" id="toggleManual" aria-controls="manualEntry" aria-expanded="false">＋ Altra attività</button>
+          <div id="manualEntry">
           <div class="divider">oppure inserisci manualmente</div>
           <input type="text" id="activity" aria-label="Attività" placeholder="Attività" maxlength="500" list="activitySuggestions" autocomplete="off">
           <datalist id="activitySuggestions"></datalist>
@@ -114,10 +118,11 @@
           </div>
           <p class="hint">Il tag descrive il tempo trascorso dall’attività precedente.</p>
           <button id="addBtn">＋ Aggiungi attività</button>
+          </div>
           <div id="lastRecord" aria-live="polite"></div>
         </section>
 
-        <section class="card journal" aria-labelledby="journalTitle">
+        <section class="card journal sessions" aria-labelledby="journalTitle">
           <div class="templates-header">
             <h2 id="journalTitle">La tua giornata</h2>
             <a href="pages/calendar.html">Calendario</a>
@@ -125,7 +130,7 @@
           <div id="dayChart" aria-hidden="true"></div>
           <p id="dayEmpty">Caricamento…</p>
           <ol id="timeline"></ol>
-          <a class="report" href="pages/statistics.html">Vedi tutte le statistiche <span aria-hidden="true">→</span></a>
+          <a class="report" href="pages/statistics.html#sessioni">Vedi le sessioni <span aria-hidden="true">→</span></a>
         </section>
       </div>
     </main>
@@ -143,8 +148,10 @@
     </dialog>
   </div>
   <div id="toast" role="status"></div>
+  <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
-  <script src="js/pages/home-day.js?v=121"></script>
-  <script src="js/pages/home.js"></script>
+  <script src="js/sessions.js?v=122"></script>
+  <script src="js/pages/home-day.js?v=122"></script>
+  <script src="js/pages/home.js?v=122"></script>
 </body>
 </html>
