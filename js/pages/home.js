@@ -18,11 +18,19 @@ $('#trustedDevice').checked = UserStorage.trusted();
     // Initialize network detection
     initNetworkDetection();
 
+    let customTime = false;
+    $('#dateTime').addEventListener('input', () => { customTime = !!$('#dateTime').value; });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) updateTimeRemaining();
+    });
+
     // Time remaining bar update
     function updateTimeRemaining() {
       const now = new Date();
       const endOfDay = new Date(now);
-      endOfDay.setHours(23, 59, 59, 999);
+      endOfDay.setHours(24, 0, 0, 0);
+      HomeDay.refreshDay();
+      if (!customTime && document.activeElement !== $('#dateTime')) $('#dateTime').value = getLocalISODateTimeNow();
 
       const remaining = endOfDay - now;
       const hours = Math.floor(remaining / (1000 * 60 * 60));
@@ -30,7 +38,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
       const startOfDay = new Date(now);
       startOfDay.setHours(0, 0, 0, 0);
-      const totalDay = 24 * 60 * 60 * 1000;
+      const totalDay = endOfDay - startOfDay;
       const elapsed = now - startOfDay;
       const percent = Math.round((elapsed / totalDay) * 100);
 
@@ -47,8 +55,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
     // Initialize keyboard shortcuts
     initKeyboardShortcuts({
-      'ctrl+k': () => $('#activity').focus(),
-      'ctrl+enter': () => $('#addBtn').click()
+      'ctrl+k': () => !$('#editDialog').open && $('#activity').focus(),
+      'ctrl+enter': () => !$('#editDialog').open && $('#addBtn').click()
     });
 
     /* ===== Helpers ===== */
@@ -129,7 +137,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
       const tags = SettingsService.getAllTags();
 
       // Keep placeholder, clear rest
-      select.innerHTML = '<option value="">--Tag--</option>';
+      const selected = select.value;
+      select.innerHTML = '<option value="">Tag</option>';
 
       // Add tags from settings
       tags.forEach(tag => {
@@ -138,6 +147,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         option.textContent = tag.name;
         select.appendChild(option);
       });
+      if (tags.some(tag => tag.name === selected)) select.value = selected;
     }
 
     /* ===== Quick Templates ===== */
@@ -172,10 +182,12 @@ $('#trustedDevice').checked = UserStorage.trusted();
     }
 
     function makeTemplateChip(tpl, type) {
-      const chip = document.createElement('div');
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.setAttribute('aria-label', [tpl.name, tpl.direction?.toUpperCase(), tpl.tag].filter(Boolean).join(' · '));
       chip.className = `template-chip ${type}`;
       chip.dataset.id = tpl.id;
-      chip.title = `Tag: ${escapeHtml(tpl.tag)}`;
+      chip.title = `Tag: ${tpl.tag}`;
 
       const dotHtml = (type !== 'solo')
         ? `<span class="tpl-dot"></span>`
@@ -264,10 +276,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
         'Errore nel salvataggio'
       );
 
-      if (result) {
+      if (result && auth.currentUser?.uid === user.uid) {
         showToast(`✅ "${template.name}" aggiunto!`);
-        setLast(record);
-        saveLast(record);
         addActivitySuggestion(template.name);
       }
 
@@ -287,29 +297,26 @@ $('#trustedDevice').checked = UserStorage.trusted();
     function saveLast(rec, uid = auth.currentUser?.uid){ if(uid) UserStorage.set('last_record', uid, rec); }
     function loadLast(uid){ return UserStorage.get('last_record', uid, null); }
 
-    async function fetchLastFromDb(uid){
-      const result = await safeFirebaseCall(
-        async () => {
-          const snap = await db.collection(`users/${uid}/activities`).orderBy('timestamp','desc').limit(1).get();
-          if (auth.currentUser?.uid !== uid) return;
-          if(!snap.empty){
-            const data = snap.docs[0].data();
-            setLast(data);
-            saveLast(data, uid);
-          } else {
-            setLast(null);
-            saveLast(null, uid);
-          }
-        },
-        'Errore lettura ultimo record'
-      );
-    }
-
     /* ===== Auth State ===== */
     let firstAuthEventHandled = false;
     auth.onAuthStateChanged(async user => {
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
+      HomeDay.stop();
+      SettingsService.cleanupSettings();
+      activityCounts.clear();
+      updateSuggestionsDatalist();
+      $('#activity').value = $('#nickInput').value = '';
+      $('#addBtn').disabled = false;
+      $('#tplPairsGrid').replaceChildren();
+      $('#tplUnpairedRow').replaceChildren();
+      $('#tag').replaceChildren();
+      $('#who').textContent = '';
+      toggleNickPop(false);
+      customTime = false;
+      $('#dateTime').value = getLocalISODateTimeNow();
+      document.title = user ? 'Oggi · Time' : 'Time · Accesso';
+      setMsg('');
       if (window.privacyCacheBlocked) setMsg('Chiudi le altre schede del sito e riapri per cancellare la precedente cache offline.');
       if (user) {
         authBox.classList.add('hidden');
@@ -318,7 +325,6 @@ $('#trustedDevice').checked = UserStorage.trusted();
         updateWho(user);
 
         const dt = $('#dateTime');
-        if (!dt.value) dt.value = getLocalISODateTimeNow();
 
         const act = $('#activity');
         act.onkeydown = (e) => { if (e.key === 'Enter') $('#addBtn').click(); };
@@ -326,7 +332,10 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
         // Show last record (local first, then from DB)
         setLast(loadLast(user.uid));
-        await fetchLastFromDb(user.uid);
+        HomeDay.start(user.uid, record => {
+          setLast(record);
+          saveLast(record, user.uid);
+        });
         if (auth.currentUser?.uid !== user.uid) return;
 
         // Load activity suggestions for autocomplete
@@ -353,11 +362,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         appBox.classList.add('hidden');
         authBox.classList.remove('hidden');
         statuschip.classList.remove('show');
-        toggleNickPop(false);
         setLast(null);
-        SettingsService.cleanupSettings();
-        activityCounts.clear();
-        updateSuggestionsDatalist();
         $('#pass').value = '';
       }
 
@@ -469,31 +474,31 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
       const activity = $('#activity').value.trim();
       const tag      = $('#tag').value;
-      let   dateTime = $('#dateTime').value;
+      const dateTime = customTime && $('#dateTime').value || getLocalISODateTimeNow();
 
       if (!activity || !tag) return setMsg('Inserisci attività e tag!');
       if (activity.length > 500) return setMsg('Attività troppo lunga (max 500 caratteri)');
-      if (!dateTime) dateTime = getLocalISODateTimeNow();
 
       let record;
       try { record = TimeData.activity({ activity, tag, timestamp: dateTime }); }
       catch (error) { return setMsg(error.message); }
 
-      showLoading('Salvataggio in corso...');
+      $('#addBtn').disabled = true;
+      setMsg('Salvataggio in corso…');
       const result = await safeFirebaseCall(
         async () => await db.collection(`users/${user.uid}/activities`).add(record),
         'Errore nel salvataggio'
       );
-      hideLoading();
-
-      if (result) {
-        $('#activity').value = ''; $('#dateTime').value = ''; $('#tag').value = '';
-        setMsg('Attività salvata.');
-        showToast('✅ Attività inserita');
-        setLast(record);
-        saveLast(record);
-        addActivitySuggestion(activity); // Add to autocomplete suggestions
+      if (auth.currentUser?.uid !== user.uid) return;
+      $('#addBtn').disabled = false;
+      if (!result) return setMsg('Salvataggio non riuscito. Riprova.');
+      if ($('#activity').value.trim() === activity && $('#tag').value === tag && (!customTime || $('#dateTime').value === dateTime)) {
+        customTime = false;
+        $('#activity').value = ''; $('#dateTime').value = getLocalISODateTimeNow(); $('#tag').value = '';
       }
+      setMsg('');
+      showToast('✅ Attività inserita');
+      addActivitySuggestion(activity);
     };
 
     /* ===== Service Worker ===== */
@@ -508,9 +513,9 @@ $('#trustedDevice').checked = UserStorage.trusted();
       onRefresh: async () => {
         const user = auth.currentUser;
         if (user) {
-          await fetchLastFromDb(user.uid);
+          HomeDay.refreshDay(true);
           updateTimeRemaining();
-          showToast('✅ Aggiornato');
+          showToast('Aggiornamento in corso…');
         }
       }
     });

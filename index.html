@@ -11,9 +11,6 @@
   <link rel="icon" href="assets/icons/icon-192.png">
   <meta name="theme-color" content="#c9a227">
 
-  <!-- Pre-init TEMA: evita flash errato -->
-
-
   <!-- Firebase (compat) -->
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js" integrity="sha384-vUeQRrZnYEGSJG28QTRheyEPzsOvJZ7eZtcwAXRYwqdXxbds3zzelpA5IkfJst4T" crossorigin="anonymous"></script>
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js" integrity="sha384-8vGoPNF0eSBQDVwYPTtpMBKGLPlwt3i4Fcm0S2n/yBS9Hm/K73f8BEbq5QVm8LGu" crossorigin="anonymous"></script>
@@ -22,356 +19,15 @@
   <!-- External JavaScript modules -->
   <script src="js/data-model.js"></script>
 <script src="js/user-storage.js"></script>
-<script src="js/config.js"></script>
-  <script src="js/utils.js"></script>
+<script src="js/config.js?v=12"></script>
+  <script src="js/utils.js?v=12"></script>
   <script src="js/theme.js"></script>
-  <script src="js/settings-service.js"></script>
+  <script src="js/settings-service.js?v=12"></script>
 
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css">
 
-  <style>
-    /* ===== Theme Vars (Warm Gold Brand) ===== */
-    :root[data-theme="light"]{
-      --brand:#c9a227; --brand-light:#f8f4e8; --brand-dark:#a8871f; --accent:#d4b43a;
-      --bg:#fafaf8; --text:#2c2c2c; --muted:#777; --card:#ffffff; --border:#e8e4d8;
-      --primary:#c9a227; --toast:#2c2c2c; --toastText:#fff;
-      --chip-bg:rgba(0,0,0,.06); --chip-text:#333;
-    }
-    :root[data-theme="dark"]{
-      --brand:#c9a227; --brand-light:#2a2518; --brand-dark:#a8871f; --accent:#d4b43a;
-      --bg:#18171a; --text:#e8e6e3; --muted:#999; --card:#222024; --border:#3a3838;
-      --primary:#c9a227; --toast:#222; --toastText:#eaeaea;
-      --chip-bg:rgba(255,255,255,.10); --chip-text:#ddd;
-    }
-
-    *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; }
-    body {
-      margin:0; padding:12px;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
-      color: var(--text); background: var(--bg);
-      overflow-x: hidden;
-      padding-left: max(12px, env(safe-area-inset-left));
-      padding-right: max(12px, env(safe-area-inset-right));
-    }
-    .container{ width:100%; max-width:760px; margin:0 auto; }
-
-    input, select, button {
-      width:100%; padding:12px; margin:6px 0; font-size:16px;
-      border:1px solid var(--border); border-radius:10px; background:transparent; color:var(--text);
-      transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
-    }
-    input:focus, select:focus {
-      outline: none; border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.15);
-    }
-    button{ cursor:pointer; position:relative; overflow:hidden; }
-    button:active{ transform:scale(0.97); }
-
-    .card{
-      background:var(--card); border:1px solid var(--border); border-radius:12px;
-      padding:12px; margin:12px 0;
-      transition: transform 0.2s, box-shadow 0.2s;
-    }
-    .card:hover{
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
-    }
-    [data-theme="dark"] .card:hover{ box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-    .muted{ color:var(--muted); font-size:14px; }
-    .hidden{ display:none !important; }
-
-    .row{ display:flex; flex-wrap:wrap; gap:8px; }
-    .row > *{ flex:1 1 240px; min-width:0; }
-    @media (max-width:420px){ .row > *{ flex-basis:100%; } }
-
-    /* Titoli e microcopy centrati per mobile */
-    .card h3{ text-align:center; margin:6px 0 10px; }
-    #msg{ text-align:center; }
-
-    /* Aggiungi (centrato, grande) */
-    .addWrap{ display:flex; justify-content:center; }
-    #addBtn{
-      width:min(560px,100%); min-height:52px; border:none; border-radius:12px;
-      background:var(--primary); color:#fff; font-weight:700;
-      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-    }
-    #addBtn:hover{
-      background:var(--brand-dark);
-      box-shadow: 0 4px 16px rgba(201, 162, 39, 0.35);
-    }
-
-    /* Pulsante link principale */
-    .link{
-      background:var(--primary); color:#fff; border:none; border-radius:10px;
-      margin-top:16px; font-weight:bold; width:100%; min-height:48px;
-      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-    }
-    .link:hover{
-      background:var(--brand-dark);
-      box-shadow: 0 4px 16px rgba(201, 162, 39, 0.35);
-    }
-    a[href="pages/statistics.html"]{ display:block; }
-
-    /* Tools in alto a destra: tema + chip utente */
-    .top-tools{
-      position:fixed; top:8px; right:8px; z-index:1000;
-      display:flex; gap:8px; align-items:center;
-    }
-    .icon-btn{
-      min-width:40px; min-height:40px;
-      display:inline-flex; align-items:center; justify-content:center;
-      border:1px solid var(--border); border-radius:999px;
-      background:var(--card); color:var(--text); font-size:18px; cursor:pointer;
-      box-shadow:0 2px 8px rgba(0,0,0,.06);
-    }
-
-    .statuschip{
-      display:none; align-items:center; gap:8px;
-      background: var(--chip-bg); color: var(--chip-text);
-      padding: 6px 12px; border-radius: 999px; font-size:13px; line-height:1;
-      box-shadow: 0 2px 8px rgba(0,0,0,.08);
-    }
-    .statuschip.show{ display:inline-flex; }
-    .who{ cursor:pointer; user-select:none; }
-    #logoutBtn{ border:none; background:transparent; font-size:16px; line-height:1; cursor:pointer; }
-
-    /* Nick popover */
-    .nickpop{
-      position:fixed; top:56px; right:8px; z-index:1001;
-      display:none; width:min(320px,92vw);
-      background:var(--card); color:var(--text);
-      border:1px solid var(--border); border-radius:12px; padding:12px;
-      box-shadow:0 10px 30px rgba(0,0,0,.18);
-    }
-    .nickpop.show{ display:block; }
-    .sm{ width:auto; padding:10px 14px; border:none; border-radius:10px; background:#eaeaea; color:#111; cursor:pointer; }
-    :root[data-theme="dark"] .sm{ background:#2a2a2a; color:#eaeaea; }
-    .sm.primary{ background:var(--primary); color:#fff; }
-    .sm.ghost{ background:#f1f1f1; }
-    :root[data-theme="dark"] .sm.ghost{ background:#1f1f1f; }
-
-    /* Toast */
-    #toast{
-      position:fixed; left:50%; bottom:max(24px, calc(env(safe-area-inset-bottom) + 12px));
-      transform:translateX(-50%); background:var(--toast); color:var(--toastText);
-      padding:10px 14px; border-radius:10px; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:9999;
-    }
-    #toast.show{ opacity:1; transform:translateX(-50%) translateY(-6px); }
-
-    /* Splash pre-auth */
-    .splash{
-      position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
-      background:var(--bg); color:var(--muted); font:14px/1.2 system-ui, Arial;
-      z-index:2000;
-    }
-    .preauth #authBox, .preauth #appBox, .preauth .top-tools{ display:none !important; }
-    #splash{ display:none; }
-    .preauth #splash{ display:flex; }
-
-    /* Ultimo record */
-    .lastrecord{ text-align:center; font-size:12px; opacity:.85; margin-top:6px; }
-    .lastrecord b{ font-weight:600; }
-
-    /* ===== Card Top Accent Bar ===== */
-    .card{
-      position:relative; overflow:hidden;
-    }
-    .card::before{
-      content:''; position:absolute; top:0; left:0; right:0; height:3px;
-      background:var(--brand);
-    }
-
-    /* ===== Time Remaining Bar ===== */
-    .time-remaining{
-      background:var(--brand-light);
-      border-radius:12px;
-      padding:16px;
-      margin:12px 0 16px;
-      text-align:center;
-    }
-    .time-remaining .label{
-      font-size:12px; color:var(--muted);
-      margin-bottom:6px;
-      text-transform:uppercase; letter-spacing:0.5px;
-    }
-    .time-remaining .time{
-      font-size:28px; font-weight:700;
-      color:var(--brand);
-      margin-bottom:10px;
-    }
-    .progress-bar{
-      height:8px;
-      background:var(--border);
-      border-radius:99px;
-      overflow:hidden;
-    }
-    .progress-bar .fill{
-      height:100%;
-      background:var(--brand);
-      border-radius:99px;
-      transition:width 0.5s ease;
-    }
-    .time-remaining .percent{
-      font-size:12px; color:var(--muted);
-      margin-top:8px;
-    }
-
-    /* ===== Quick Templates ===== */
-    .templates-section{ margin-bottom:16px; }
-    .templates-header{
-      display:flex; align-items:center; justify-content:space-between;
-      margin-bottom:10px;
-    }
-    .templates-title{
-      font-size:12px; color:var(--muted);
-      text-transform:uppercase; letter-spacing:0.5px;
-    }
-    .templates-edit{
-      font-size:12px; color:var(--brand);
-      cursor:pointer; border:none; background:none; padding:4px 8px;
-      text-decoration:none;
-    }
-    .templates-edit:hover{ text-decoration:underline; }
-
-    /* Column headers */
-    .tpl-col-headers{
-      display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:6px;
-    }
-    .tpl-col-label{
-      text-align:center; font-size:11px; font-weight:700;
-      letter-spacing:0.7px; text-transform:uppercase;
-      padding:4px 0; border-radius:6px;
-    }
-    .tpl-col-label.in {
-      color:#057a45; background:#edfaf3;
-    }
-    .tpl-col-label.out{
-      color:#cc1a3a; background:#fff0f3;
-    }
-    [data-theme="dark"] .tpl-col-label.in {
-      color:#22d47b; background:#0d2a1e;
-    }
-    [data-theme="dark"] .tpl-col-label.out{
-      color:#ff4d6d; background:#2a0f15;
-    }
-
-    /* Paired grid */
-    .tpl-pairs-grid{ display:flex; flex-direction:column; gap:6px; }
-    .tpl-pair-row{
-      display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch;
-    }
-
-    /* Chip base */
-    .template-chip{
-      display:flex; align-items:center; gap:7px;
-      padding:10px 12px;
-      border:1.5px solid var(--border);
-      border-radius:10px;
-      cursor:pointer;
-      background:var(--card);
-      transition:transform 0.15s ease, box-shadow 0.15s ease,
-                 border-color 0.15s ease, background 0.15s ease;
-      min-width:0;
-      user-select:none;
-    }
-    .template-chip:active{ transform:scale(0.96); }
-
-    /* IN chip */
-    .template-chip.in{
-      border-color:#06c167; background:#edfaf3;
-    }
-    .template-chip.in:hover{
-      transform:translateY(-2px);
-      box-shadow:0 4px 14px rgba(6,193,103,0.22);
-    }
-    [data-theme="dark"] .template-chip.in{
-      border-color:#22d47b; background:#0d2a1e;
-    }
-
-    /* OUT chip */
-    .template-chip.out{
-      border-color:#ff2d55; background:#fff0f3;
-    }
-    .template-chip.out:hover{
-      transform:translateY(-2px);
-      box-shadow:0 4px 14px rgba(255,45,85,0.2);
-    }
-    [data-theme="dark"] .template-chip.out{
-      border-color:#ff4d6d; background:#2a0f15;
-    }
-
-    /* Solo (unpaired) chip */
-    .template-chip.solo{
-      border-color:var(--border); background:var(--brand-light);
-    }
-    .template-chip.solo:hover{
-      border-color:var(--brand);
-      transform:translateY(-2px);
-      box-shadow:0 4px 12px rgba(201,162,39,0.2);
-    }
-
-    /* Direction dot */
-    .tpl-dot{
-      width:7px; height:7px; border-radius:50%; flex-shrink:0;
-    }
-    .template-chip.in  .tpl-dot{ background:#06c167; }
-    .template-chip.out .tpl-dot{ background:#ff2d55; }
-    [data-theme="dark"] .template-chip.in  .tpl-dot{ background:#22d47b; }
-    [data-theme="dark"] .template-chip.out .tpl-dot{ background:#ff4d6d; }
-
-    .template-chip .emoji{ font-size:17px; flex-shrink:0; }
-    .template-chip .tpl-name{
-      font-weight:600; font-size:13px;
-      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-      min-width:0;
-    }
-    .template-chip.in  .tpl-name{ color:#057a45; }
-    .template-chip.out .tpl-name{ color:#cc1a3a; }
-    .template-chip.solo .tpl-name{ color:var(--text); }
-    [data-theme="dark"] .template-chip.in  .tpl-name{ color:#22d47b; }
-    [data-theme="dark"] .template-chip.out .tpl-name{ color:#ff4d6d; }
-
-    /* Added (confirmed) state */
-    .template-chip.added{
-      animation: tplConfirm 0.35s ease forwards;
-    }
-    @keyframes tplConfirm {
-      0%   { transform:scale(1); }
-      40%  { transform:scale(1.05); }
-      100% { transform:scale(1); }
-    }
-
-    /* Unpaired row */
-    .tpl-unpaired-row{
-      display:flex; flex-wrap:wrap; gap:8px;
-      margin-top:10px; padding-top:10px;
-      border-top:1px dashed var(--border);
-    }
-
-    /* Add button */
-    .template-add{
-      padding:10px 14px;
-      background:transparent;
-      border:2px dashed var(--border);
-      border-radius:10px;
-      cursor:pointer;
-      color:var(--muted);
-      font-size:13px;
-      display:inline-flex; align-items:center; gap:6px;
-      text-decoration:none;
-      transition:border-color 0.2s, color 0.2s;
-    }
-    .template-add:hover{ border-color:var(--brand); color:var(--brand); }
-    .divider{
-      display:flex; align-items:center; gap:12px;
-      margin:16px 0; color:var(--muted); font-size:12px;
-    }
-    .divider::before, .divider::after{
-      content:''; flex:1; height:1px; background:var(--border);
-    }
-  </style>
+  <link rel="stylesheet" href="css/home.css">
 </head>
 <body class="preauth">
   <div class="container">
@@ -386,9 +42,11 @@
 
     <!-- TOOLS (chip + settings) -->
     <div class="top-tools">
+      <div class="wordmark"><span aria-hidden="true"></span>time <small>1.2</small></div>
       <div id="statuschip" class="statuschip" aria-live="polite">
-        <span id="who" class="who" title="Clicca per impostare un nickname (solo su questo dispositivo)"></span>
-        <a href="pages/settings.html" class="icon-btn" title="Impostazioni" style="text-decoration:none;">⚙️</a>
+        <button id="who" class="who" title="Clicca per impostare un nickname (solo su questo dispositivo)"></button>
+        <button id="themeBtn" aria-label="Cambia tema"></button>
+        <a href="pages/settings.html" aria-label="Impostazioni" class="icon-btn" title="Impostazioni" style="text-decoration:none;">⚙️</a>
         <button id="logoutBtn" title="Logout" aria-label="Logout">🚪</button>
       </div>
     </div>
@@ -405,7 +63,7 @@
     </div>
 
     <!-- LOGIN -->
-    <div id="authBox" class="card hidden" style="margin-top: 56px;">
+    <div id="authBox" class="card hidden">
       <h3>🔐 Accedi</h3>
       <div class="row">
         <input id="email" type="email" placeholder="Email" autocomplete="email" inputmode="email">
@@ -420,74 +78,73 @@
       <p class="muted" style="text-align:center">Sui dispositivi condivisi lascia questa opzione disattivata.</p>
     </div>
 
-    <!-- APP -->
-    <div id="appBox" class="hidden">
-      <div class="card" style="margin-top: 56px;">
-        <h3>📥 INSERISCI ATTIVITÀ</h3>
-        <p class="muted">Il tag descrive il tempo trascorso dalla registrazione precedente a questa. Vengono contati solo gli intervalli tra due registrazioni dello stesso giorno.</p>
-
-        <!-- Quick Templates -->
-        <div class="templates-section" id="templatesSection">
-          <div class="templates-header">
-            <span class="templates-title">⚡ Quick Templates</span>
-            <a href="pages/settings.html#templates" class="templates-edit">Modifica</a>
-          </div>
-          <!-- IN / OUT column headers (shown only when there are pairs) -->
-          <div class="tpl-col-headers hidden" id="tplColHeaders">
-            <div class="tpl-col-label in">▶ IN</div>
-            <div class="tpl-col-label out">◀ OUT</div>
-          </div>
-          <!-- Paired rows -->
-          <div class="tpl-pairs-grid" id="tplPairsGrid"></div>
-          <!-- Unpaired / solo chips -->
-          <div class="tpl-unpaired-row hidden" id="tplUnpairedRow"></div>
-        </div>
-
-        <div class="divider">oppure inserisci manualmente</div>
-
-        <input type="text" id="activity" placeholder="Attività..." inputmode="text" list="activitySuggestions" autocomplete="off">
-        <datalist id="activitySuggestions"></datalist>
-
-        <div class="row">
-          <input type="datetime-local" id="dateTime">
-          <select id="tag">
-            <option value="">--Tag--</option>
-            <!-- Tags loaded dynamically from user settings -->
-          </select>
-        </div>
-
-        <!-- Time Remaining Bar -->
-        <div class="time-remaining">
-          <div class="label">Tempo rimanente</div>
-          <div class="time" id="timeLeft">--h --m</div>
-          <div class="progress-bar">
-            <div class="fill" id="progressFill" style="width: 0%"></div>
-          </div>
-          <div class="percent" id="percentText">--% completato</div>
-        </div>
-
-        <div class="addWrap"><button id="addBtn">➕ Aggiungi</button></div>
-
-        <!-- Ultimo record (microcopy) -->
-        <div id="lastRecord" class="muted lastrecord" aria-live="polite"></div>
-
-        <div id="msg" class="muted" style="margin-top:6px"></div>
+    <main id="appBox" class="hidden">
+      <div class="day-heading">
+        <h1>Oggi <span id="todayDate"></span></h1>
+        <span id="daySync" role="status">Aggiornamento…</span>
       </div>
+      <section class="summary" aria-label="Riepilogo di oggi">
+        <div><span>Tempo tracciato</span><strong id="trackedTime">—</strong><small id="intervalCount"></small></div>
+        <div><span>Ultima attività</span><strong id="dayLastTime">—</strong><small id="dayLastName"></small></div>
+        <div><span>Tempo rimasto</span><strong id="timeLeft">—</strong>
+          <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+          <small id="percentText"></small>
+        </div>
+      </section>
+      <div class="home-grid">
+        <section class="card composer">
+          <div class="templates-section" id="templatesSection">
+            <div class="templates-header">
+              <h2>Inserimento rapido</h2>
+              <a href="pages/settings.html#templates">Modifica</a>
+            </div>
+            <div class="tpl-col-headers hidden" id="tplColHeaders">
+              <div class="tpl-col-label in">▶ IN</div>
+              <div class="tpl-col-label out">◀ OUT</div>
+            </div>
+            <div class="tpl-pairs-grid" id="tplPairsGrid"></div>
+            <div class="tpl-unpaired-row" id="tplUnpairedRow"></div>
+          </div>
+          <div class="divider">oppure inserisci manualmente</div>
+          <input type="text" id="activity" aria-label="Attività" placeholder="Attività" maxlength="500" list="activitySuggestions" autocomplete="off">
+          <datalist id="activitySuggestions"></datalist>
+          <div class="when-tag">
+            <input id="dateTime" type="datetime-local" aria-label="Data e ora">
+            <select id="tag" aria-label="Tag"><option value="">Tag</option></select>
+          </div>
+          <p class="hint">Il tag descrive il tempo trascorso dall’attività precedente.</p>
+          <button id="addBtn">＋ Aggiungi attività</button>
+          <div id="lastRecord" aria-live="polite"></div>
+        </section>
 
-      <a href="pages/statistics.html"><button class="link">📊 Vai alle statistiche</button></a>
-      <a href="pages/calendar.html"><button class="link">📅 Vai al calendario</button></a>
-    </div>
+        <section class="card journal" aria-labelledby="journalTitle">
+          <div class="templates-header">
+            <h2 id="journalTitle">La tua giornata</h2>
+            <a href="pages/calendar.html">Calendario</a>
+          </div>
+          <div id="dayChart" aria-hidden="true"></div>
+          <p id="dayEmpty">Caricamento…</p>
+          <ol id="timeline"></ol>
+          <a class="report" href="pages/statistics.html">Vedi tutte le statistiche <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+    </main>
+    <p id="msg" class="muted" role="status"></p>
+    <dialog id="editDialog" aria-labelledby="editTitle">
+      <form id="editForm">
+        <h2 id="editTitle">Modifica attività</h2>
+        <p class="hint" id="editHint"></p>
+        <label>Attività<input id="editActivity" maxlength="500" required></label>
+        <label>Orario di oggi<input id="editTime" type="time" step="1" required></label>
+        <label>Tag<select id="editTag" required></select></label>
+        <p id="editError" role="alert"></p>
+        <div class="row"><button id="cancelEdit" type="button">Annulla</button><button id="saveEdit" class="primary">Salva</button></div>
+      </form>
+    </dialog>
   </div>
-
-  <!-- Toast -->
-  <div id="toast"></div>
-
-
-
-  <!-- UI Enhancements -->
-
-
-<script src="js/ui-enhancements.js"></script>
-<script src="js/pages/home.js"></script>
+  <div id="toast" role="status"></div>
+  <script src="js/ui-enhancements.js?v=12"></script>
+  <script src="js/pages/home-day.js"></script>
+  <script src="js/pages/home.js"></script>
 </body>
 </html>

@@ -1,19 +1,20 @@
-const CACHE_NAME = 'time-2026-12-11-security-v17';
+const CACHE_NAME = 'time-home-1.2-v18';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
-  'css/shared.css', 'css/theme.css', 'js/pretheme.js', 'js/data-model.js',
+  'css/home.css', 'css/shared.css', 'css/theme.css', 'js/pretheme.js', 'js/data-model.js',
   'js/user-storage.js', 'js/config.js', 'js/utils.js', 'js/theme.js',
   'js/settings-service.js', 'js/ui-enhancements.js', 'js/backup-service.js',
-  'js/pages/home.js', 'js/pages/calendar.js', 'js/pages/statistics.js',
+  'js/pages/home-day.js', 'js/pages/home.js', 'js/pages/calendar.js', 'js/pages/statistics.js',
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
+const VERSIONED = ['js/config.js', 'js/utils.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12');
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);
-const allowed = new Set([...PUBLIC_ASSETS, ...PAGES].map(path => new URL(path, scopeURL).href));
+const allowed = new Set([...PUBLIC_ASSETS, ...VERSIONED, ...PAGES].map(path => new URL(path, scopeURL).href));
 allowed.add(scopeURL.href);
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(PUBLIC_ASSETS)));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll([...PUBLIC_ASSETS, ...VERSIONED])));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
@@ -27,7 +28,7 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   // Never cache Firebase responses, tokens, arbitrary URLs or another app's data.
-  if (request.method !== 'GET' || url.origin !== scopeURL.origin || url.search || !allowed.has(url.href)) return;
+  if (request.method !== 'GET' || url.origin !== scopeURL.origin || !allowed.has(url.href)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     try {

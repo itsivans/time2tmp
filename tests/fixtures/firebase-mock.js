@@ -42,7 +42,7 @@ function fixtureQuery(path, filters=[], sort=null, count=Infinity, cursor=null) 
       if(cursor)docs=docs.slice(docs.findIndex(doc=>doc.id===cursor)+1);
       docs=docs.slice(0,count);return{docs,empty:!docs.length,size:docs.length,forEach:callback=>docs.forEach(callback)};
     },
-    onSnapshot(callback){const notify=async()=>callback(await query.get());fixtureQueryListeners.add(notify);queueMicrotask(notify);return()=>fixtureQueryListeners.delete(notify);}
+    onSnapshot(options, callback){const listener=typeof options==="function"?options:callback; const notify=async()=>listener(await query.get());fixtureQueryListeners.add(notify);queueMicrotask(notify);return()=>fixtureQueryListeners.delete(notify);}
   };return query;
 }
 window.auth = {currentUser:{uid:fixtureUid,email:'test@example.invalid'},
@@ -50,7 +50,7 @@ window.auth = {currentUser:{uid:fixtureUid,email:'test@example.invalid'},
   async setPersistence(){},async signOut(){window.fixtureSwitchUser(null);}
 };
 window.fixtureSwitchUser = uid => {auth.currentUser=uid?{uid,email:uid+'@example.invalid'}:null;for(const listener of fixtureAuthListeners)queueMicrotask(()=>listener(auth.currentUser));};
-window.db = {collection:fixtureQuery,waitForPendingWrites:async()=>{},async runTransaction(callback){const changes=[];const result=await callback({get:ref=>ref.get(),set:(ref,data)=>changes.push([ref,data])});for(const [ref,data]of changes)await ref.set(data);return result;}};
+window.db = {collection:fixtureQuery,waitForPendingWrites:async()=>{},async runTransaction(callback){const changes=[];const result=await callback({get:ref=>ref.get(),set:(ref,data,options)=>changes.push([ref,data,options])});for(const [ref,data,options]of changes)await ref.set(data,options);return result;}};
 window.firebaseReady = Promise.resolve();
 window.signOutSafely = () => auth.signOut();
 const auth = window.auth;

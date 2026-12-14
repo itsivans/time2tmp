@@ -21,7 +21,7 @@ test('every public page uses external scripts, a restrictive CSP and pinned CDN 
     }
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) {
       if (/^(https?:|data:)/.test(match[1])) continue;
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file),match[1].split('#')[0]));
+      const target = path.posix.normalize(path.posix.join(path.posix.dirname(file),match[1].split(/[?#]/)[0]));
       assert.ok(files.includes(target),`${file} references unpublished ${target}`);
     }
   }
@@ -47,4 +47,22 @@ test('service worker ignores remote requests, non-public paths, tokens and other
   let activation;
   handlers.activate({waitUntil:promise=>activation=promise});await activation;
   assert.deepEqual(deleted,['time-old']);
+});
+
+test('GitHub Pages exclusions match the public build', () => {
+  const root = path.resolve(__dirname, '..');
+  const config = fs.readFileSync(path.join(root, '_config.yml'), 'utf8');
+  const excludes = new Set([...config.matchAll(/^  - (.+)$/gm)].map(match=>match[1].trim()));
+  const visible = [];
+  function visit(folder) {
+    for (const entry of fs.readdirSync(path.join(root, folder), {withFileTypes:true})) {
+      const file = path.posix.join(folder, entry.name);
+      if (/^[._]/.test(entry.name) || excludes.has(file)) continue;
+      if (entry.isDirectory()) visit(file);
+      else visible.push(file);
+    }
+  }
+  assert.equal(fs.existsSync(path.join(root, '.nojekyll')), false);
+  visit('');
+  assert.deepEqual(visible.sort(), [...files].sort());
 });

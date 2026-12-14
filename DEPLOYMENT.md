@@ -23,10 +23,13 @@ al proprietario; le nuove scritture normalizzano date e campi. I vecchi dati non
 vengono riscritti o cancellati dal deploy. I documenti non validi vanno corretti
 esplicitamente dopo averne salvato un backup amministrativo.
 
-Per GitHub Pages o altri hosting, pubblicare esclusivamente il contenuto di
-`dist/`, non la radice del repository. GitHub Pages deve usare un artefatto di
-build: una pubblicazione diretta del branch renderebbe accessibili anche archivi
-storici e prototipi. Applicare gli header di sicurezza equivalenti a quelli di
+Il sito attuale su GitHub Pages viene pubblicato da `main` nella radice di
+`https://itsivans.github.io/time2tmp/`. Jekyll applica le esclusioni di
+`_config.yml`. Verificare che coincidano con la lista della build prima del push.
+Non aggiungere `.nojekyll` a questo ramo. Controllare dopo il deploy sia il
+commit pubblicato sia che prototipi e archivi restituiscano 404.
+Per un hosting diverso usare soltanto il contenuto di `dist/`.
+Applicare gli header di sicurezza equivalenti a quelli di
 `firebase.json` quando l'hosting lo consente; la CSP è presente anche nelle pagine.
 
 Dopo il deploy verificare login, recupero password, creazione/modifica/eliminazione,

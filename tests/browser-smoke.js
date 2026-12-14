@@ -50,9 +50,11 @@ const server = http.createServer((request,response) => {
 
     const context=await browser.newContext({serviceWorkers:'block',timezoneId:'Europe/Rome'});
     // Keep real SDK files and their SRI/CSP checks, replacing only the local backend adapter.
-    await context.route('**/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,'fixtures/firebase-mock.js'),'utf8')}));
+    await context.route(/\/js\/config\.js(?:\?v=12)?$/,route=>route.fulfill({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,'fixtures/firebase-mock.js'),'utf8')}));
     await context.route('https://*.googleapis.com/**',route=>route.abort());
     const page=await context.newPage();
+    await page.clock.setFixedTime(new Date('2026-12-11T14:32:00+01:00'));
+    await page.setViewportSize({width:390,height:844});
     page.on('pageerror',error=>failures.push(error.message));
     page.on('dialog',dialog=>dialog.accept());
     await page.goto(base,{waitUntil:'networkidle'});
@@ -64,15 +66,62 @@ const server = http.createServer((request,response) => {
     await page.waitForFunction(()=>window.__cspBlocks>0);
     assert.equal(await page.evaluate(()=>window.__securityProbe),undefined);checks++;
     await page.locator('#cspProof').evaluate(element=>element.remove());
+    await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===4);
+    assert.equal(await page.locator('#trackedTime').innerText(),'4h 30m');checks++;
+    assert.equal(await page.locator('#timeline img').count(),0);checks++;
+    for(const width of [320,390,768,1024,1440]){
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth &&
+        [...document.querySelectorAll('.summary,.home-grid section,#dateTime,#tag')].every(el=>el.getBoundingClientRect().right<=innerWidth)));checks++;
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('#themeBtn').click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');checks++;
+    await page.locator('#themeBtn').click();
+    await page.locator('#timeline button').last().click();
+    await page.locator('#editActivity').fill('Correzione');
+    await page.locator('#editTime').fill('13:00');
+    await page.locator('#saveEdit').click();
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='5h');
+    assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/d').activity),'Correzione');checks++;
+    await page.locator('#timeline button').last().click();
+    await page.evaluate(()=>{fixtureStore.get('users/test-user/activities/d').activity='Da altro dispositivo';fixtureNotify();});
+    await page.locator('#saveEdit').click();
+    await page.getByText('La registrazione è cambiata.',{exact:false}).waitFor();
+    assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/d').activity),'Da altro dispositivo');checks++;
+    await page.locator('#cancelEdit').click();
+    await page.locator('#activity').fill('Attività manuale');
+    await page.locator('#tag').selectOption('Study');
+    await page.locator('#dateTime').fill('2026-12-11T13:45');
+    await page.locator('#addBtn').click();
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='5h 45m');
+    assert.equal(await page.locator('#dayLastTime').innerText(),'13:45');checks++;
+    await page.clock.setFixedTime(new Date('2026-12-11T14:34:00+01:00'));
+
     await page.locator('.template-chip.in').first().click();
     await page.waitForFunction(()=>[...fixtureStore.values()].some(value=>value.direction==='in'));
     assert.ok(await page.evaluate(()=>[...fixtureStore.values()].some(value=>value.direction==='in' && value.location==='casa')));checks++;
+    await page.waitForFunction(()=>document.querySelector('#dayLastTime').textContent==='14:34');
+    await page.locator('#timeline button').last().click();
+    await page.locator('#editActivity').fill('Ingresso casa');
+    await page.locator('#saveEdit').click();
+    await page.waitForFunction(()=>document.querySelector('#dayLastName').textContent==='Ingresso casa');
+    assert.ok(await page.evaluate(()=>[...fixtureStore.values()].some(value=>value.activity==='Ingresso casa' && value.direction==='in' && value.location==='casa')));checks++;
     await page.evaluate(()=>setLast({activity:'<img src=x>',tag:'Work',timestamp:'<img src=x onerror=alert(1)>'}));
     assert.equal(await page.locator('#lastRecord img').count(),0);checks++;
+    await page.clock.setFixedTime(new Date('2026-12-12T00:03:00+01:00'));
+    await page.evaluate(()=>updateTimeRemaining());
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='0m');
+    assert.equal(await page.locator('#timeline li').count(),0);checks++;
+    await page.clock.setFixedTime(new Date('2026-12-11T14:35:00+01:00'));
+    await page.evaluate(()=>updateTimeRemaining());
+    await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===6);
     await page.evaluate(()=>fixtureSwitchUser('second-user'));
     await page.waitForFunction(()=>document.querySelector('#lastRecord').textContent==='');
     assert.equal(await page.locator('#activitySuggestions option').count(),0);checks++;
 
+    assert.equal(await page.locator('#timeline li').count(),0);checks++;
+    await page.setViewportSize({width:1280,height:840});
     await page.goto(base+'/pages/statistics.html',{waitUntil:'networkidle'});
     await page.locator('#dayPick').fill('2026-12-11');
     await page.evaluate(()=>renderAll());

@@ -1,0 +1,20 @@
+# GitHub Pages builds main with Jekyll. Keep the same public files as scripts/public-files.js.
+exclude:
+  - archive
+  - mockups
+  - scripts
+  - tests
+  - dist
+  - node_modules
+  - js/app.js
+  - js/app-statistics.js
+  - index.html.original
+  - mock-inout-templates.html
+  - firebase.json
+  - firestore.indexes.json
+  - firestore.rules
+  - package.json
+  - README.md
+  - readme.txt
+  - SECURITY.md
+  - DEPLOYMENT.md

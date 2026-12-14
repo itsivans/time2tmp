@@ -1,11 +1,11 @@
 module.exports = [
   'index.html', 'manifest.json', 'service-worker.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
-  'css/shared.css', 'css/theme.css',
+  'css/home.css', 'css/shared.css', 'css/theme.css',
   'js/pretheme.js', 'js/data-model.js', 'js/user-storage.js',
   'js/config.js', 'js/utils.js', 'js/theme.js', 'js/settings-service.js',
   'js/ui-enhancements.js', 'js/backup-service.js',
-  'js/pages/home.js', 'js/pages/calendar.js', 'js/pages/statistics.js',
+  'js/pages/home-day.js', 'js/pages/home.js', 'js/pages/calendar.js', 'js/pages/statistics.js',
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js',
   'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html',
   'pages/backup.html', 'pages/import.html', 'pages/migrate.html'
