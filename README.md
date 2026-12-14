@@ -30,18 +30,27 @@ senza autenticare nessuno; le altre prove sostituiscono soltanto l'adattatore lo
 
 ## Come viene calcolato il tempo
 
-Il tag di una registrazione descrive **l'intervallo appena concluso**, dalla
-registrazione precedente dello stesso giorno. È la convenzione storica delle
-statistiche e dei template (per esempio Sveglia → Sleep). Calendario
-e statistiche usano `js/data-model.js`; non si inventano ore prima del primo marker
-o dopo l'ultimo. Gli intervalli extra non gestibili sovrapposti contano una volta e
-sostituiscono, senza sommarvisi, il tempo già tracciato. La durata del giorno tiene
-conto del cambio tra ora solare e legale del browser.
+Ogni evento chiude l'intervallo precedente con il tag scelto dall'utente.
+La giornata va dalle 00:00 locali alla mezzanotte successiva. Home, calendario e
+statistiche usano il calcolo condiviso in `js/data-model.js`.
 
-Resta la regola del progetto: Entertainment è neutro entro il 20% del tempo
-gestibile; l'eccedenza viene classificata come spreco, in entrambe le viste.
-I tag storici conservano il loro significato. I risultati cambiano dove prima si
-inventavano ore esterne agli intervalli effettivamente registrati, senza riscrivere le attività.
+- Il primo evento assegna il proprio tag al tempo trascorso da mezzanotte.
+- In una giornata con registrazioni, l'ultimo intervallo si chiude con il tag
+  del primo evento del giorno immediatamente successivo. Un'attività tra le
+  22:20 e le 02:00 vale 1h 40m nella prima data e 2h nella seconda.
+- Per un giorno concluso senza eventi si conteggia Sleep automatico per tutta
+  la giornata. Se manca il primo evento del giorno successivo, lo stesso criterio
+  completa il tratto serale. Il calcolo viene aggiornato alla lettura successiva
+  dei dati e non crea documenti. Le pause lunghe nello storico includono quindi
+  giorni interi di Sleep automatico, indicato nei riepiloghi.
+- Nessun riempimento automatico per oggi, per il futuro o con una cache parziale.
+  I giorni del cambio d'ora possono durare 23 o 25 ore. I record storici senza
+  fuso non distinguono le due occorrenze della stessa ora autunnale.
+- Gli intervalli extra non gestibili sovrapposti contano una volta sola e
+  sostituiscono il tempo già attribuito, compreso lo Sleep automatico.
+
+Con le impostazioni predefinite, Entertainment è neutro entro il 20% del tempo
+gestibile. L'eccedenza viene classificata come spreco.
 
 ## Dati locali e dispositivi condivisi
 

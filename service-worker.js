@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-home-1.2-v18';
+const CACHE_NAME = 'time-1.2.1-v19';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
@@ -8,7 +8,10 @@ const PUBLIC_ASSETS = [
   'js/pages/home-day.js', 'js/pages/home.js', 'js/pages/calendar.js', 'js/pages/statistics.js',
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
-const VERSIONED = ['js/config.js', 'js/utils.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12');
+const VERSIONED = [
+  ...['js/config.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12'),
+  ...['js/data-model.js','js/utils.js','js/pages/home-day.js','js/pages/calendar.js','js/pages/statistics.js'].map(file => file + '?v=121')
+];
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);
 const allowed = new Set([...PUBLIC_ASSETS, ...VERSIONED, ...PAGES].map(path => new URL(path, scopeURL).href));

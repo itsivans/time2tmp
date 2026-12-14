@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 process.env.TZ = 'Europe/Rome';
 const data = require('../js/data-model.js');
 const record = (time, tag = 'Study') => ({activity:'Test', tag, timestamp:'2026-12-11T' + time});
-const category = tag => ({Study:'good', Work:'non', Waste:'bad'})[tag] || 'neutral';
+const category = tag => ({Study:'good', Work:'non', Sleep:'non', Waste:'bad'})[tag] || 'neutral';
 
 test('activity validation rejects invalid dates and normalizes minute timestamps', () => {
   assert.equal(data.activity(record('08:00')).timestamp, '2026-12-11T08:00:00');
@@ -23,33 +23,110 @@ test('IN/OUT direction and location survive validation and backup', () => {
   assert.throws(() => data.activity({...activity, direction:'evil'}));
 });
 
-test('both views preserve the historical tag convention: the ending record owns the interval', () => {
-  const summary = data.summarizeDay([record('08:00'), record('09:00', 'Work')], '2026-12-11', category);
-  assert.equal(summary.good, 0);
-  assert.equal(summary.non, 60);
-  assert.equal(summary.coverage, 60);
-  assert.equal(summary.perTag.Work, 60);
-  assert.equal(summary.total, 60);
+const date = '2026-12-11';
+const open = new Date(date + 'T15:00:00').getTime();
+const closed = new Date('2027-01-03T00:00:00').getTime();
+const event = (timestamp, tag) => ({timestamp, tag, activity:'Event'});
+const summary = (items, day = date, extra = []) => data.summarizeDay(items, day, category, extra, closed);
+
+test('the first event closes time from midnight, then each ending tag owns its interval', () => {
+  const result = data.summarizeDay([record('09:00', 'Work'), record('08:00')], date, category, [], open);
+  assert.equal(result.good, 480);
+  assert.equal(result.non, 60);
+  assert.equal(result.coverage, 540);
+  assert.equal(result.perTag.Work, 60);
+  assert.equal(result.total, 540);
+  assert.equal(result.automaticSleep, 0);
 });
 
-test('missing markers never manufacture a full day of sleep', () => {
-  assert.equal(data.summarizeDay([], '2026-12-11', category).total, 0);
-  assert.equal(data.summarizeDay([record('08:00')], '2026-12-11', category).total, 0);
-  assert.equal(data.summarizeDay([record('08:00'), record('08:00')], '2026-12-11', category).total, 0);
+test('only completed dates get automatic Sleep, without adding stored events', () => {
+  const empty = summary([]);
+  assert.equal(empty.perTag.Sleep, 1440);
+  assert.equal(empty.automaticSleep, 1440);
+  assert.equal(empty.avail, 0);
+  assert.equal(data.summarizeDay([], date, category, [], open).total, 0);
+  assert.equal(data.summarizeDay([], '2026-12-12', category, [], open).total, 0);
+  const items = Object.freeze([Object.freeze(record('22:20','Study'))]);
+  const result = summary(items);
+  assert.equal(result.automaticSleep, 100);
+  assert.equal(result.perTag.Sleep, 100);
+  assert.equal(result.total, 1440);
+  assert.equal(result.perTag.Study, 1340);
+  assert.equal(items.length, 1);
 });
 
-test('overlapping extra intervals are merged and override tracked time once', () => {
-  const summary = data.summarizeDay([record('08:00'), record('10:00')], '2026-12-11', category,
-    [{from:'08:30',to:'09:30'}, {from:'09:00',to:'10:00'}]);
-  assert.equal(summary.non, 90);
-  assert.equal(summary.good, 30);
-  assert.equal(summary.total, 120);
-  assert.equal(summary.avail, 1350);
+test('midnight splits one session across New Year without double counting or rounding', () => {
+  const items = [
+    event('2027-01-01T07:10', 'Sleep'),
+    event('2026-12-31T22:20', 'Gaming'),
+    event('2027-01-01T02:00:00', 'Trading')
+  ];
+  const before = summary(items, '2026-12-31');
+  const after = summary(items, '2027-01-01');
+  assert.equal(before.perTag.Trading, 100);
+  assert.equal(before.automaticSleep, 0);
+  assert.equal(after.perTag.Trading, 120);
+  assert.equal(after.perTag.Sleep - after.automaticSleep, 310);
+  assert.equal(before.total + after.total, 2880);
+  assert.equal(data.daySegments(items,'2026-12-31',closed).at(-1).end, new Date('2027-01-01T00:00:00').getTime());
 });
 
-test('day length respects Italian daylight saving time', () => {
-  assert.equal(data.summarizeDay([], '2026-03-29', category).dayMinutes, 1380);
-  assert.equal(data.summarizeDay([], '2026-10-25', category).dayMinutes, 1500);
+test('an explicit Sleep replaces evening fallback, split at local midnight', () => {
+  const items = [record('23:40','Personal'), event('2026-12-12T07:10','Sleep')];
+  const before = summary(items);
+  const after = data.summarizeDay(items, '2026-12-12', category, [], new Date('2026-12-12T10:00').getTime());
+  assert.equal(before.perTag.Sleep,20);
+  assert.equal(after.perTag.Sleep,430);
+  assert.equal(before.automaticSleep + after.automaticSleep,0);
+  assert.equal(after.perTag.Personal,undefined);
+});
+
+test('the first event can replace a provisional Sleep after a later sync', () => {
+  const items = [record('22:00', 'Work')];
+  assert.equal(summary(items).automaticSleep, 120);
+  items.push(event('2026-12-12T01:15', 'Nap'));
+  const result = summary(items);
+  assert.equal(result.automaticSleep, 0);
+  assert.equal(result.perTag.Nap, 120);
+  assert.equal(result.perTag.Sleep, undefined);
+  assert.equal(summary(items, '2026-12-12').perTag.Nap, 75);
+});
+
+test('a later event cannot bridge an empty date, and an empty date remains Sleep', () => {
+  const items = [record('21:00','Work'),event('2026-12-13T04:00','Study')];
+  assert.equal(summary(items).automaticSleep,180);
+  assert.equal(summary(items,'2026-12-12').automaticSleep,1440);
+  assert.equal(summary(items,'2026-12-12').perTag.Study,undefined);
+});
+
+test('an exact midnight event closes yesterday, not a second interval today', () => {
+  const items=[record('23:59:30','Study'),event('2026-12-12T00:00','Gaming'),event('2026-12-12T00:00:00','Other')];
+  assert.equal(summary(items).perTag.Gaming,0.5);
+  assert.equal(summary(items,'2026-12-12').perTag.Gaming,undefined);
+  assert.equal(summary(items,'2026-12-12').automaticSleep,1440);
+  assert.equal(data.daySegments([record('08:00'),record('08:00')],date,open).length,1);
+});
+
+test('overlapping extra intervals override tracked time and automatic Sleep once', () => {
+  const result = summary([record('08:00','Work'),record('10:00')],date,
+    [{from:'08:30',to:'09:30'}, {from:'09:00',to:'10:30'}]);
+  assert.equal(result.good, 30);
+  assert.equal(result.automaticSleep, 810);
+  assert.equal(result.total, 1440);
+  assert.equal(result.non,1410);
+  assert.equal(result.avail,30);
+});
+
+test('local midnights respect Italian daylight saving time in both directions', () => {
+  for (const [day,length] of [['2026-03-29',1380], ['2026-10-25',1500]]) {
+    assert.equal(summary([],day).dayMinutes,length);
+    assert.equal(summary([],day).automaticSleep,length);
+    const items=[event(day+'T07:10','Sleep'),event(day+'T22:20','Gaming'),event(data.shiftDate(day,1)+'T02:00','Trading')];
+    const result = summary(items,day);
+    assert.equal(result.perTag.Sleep,430+length-1440);
+    assert.equal(result.perTag.Trading,100);
+    assert.equal(result.total,length);
+  }
 });
 
 test('hostile tags cannot pollute the aggregation object prototype', () => {

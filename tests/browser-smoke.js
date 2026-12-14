@@ -67,7 +67,7 @@ const server = http.createServer((request,response) => {
     assert.equal(await page.evaluate(()=>window.__securityProbe),undefined);checks++;
     await page.locator('#cspProof').evaluate(element=>element.remove());
     await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===4);
-    assert.equal(await page.locator('#trackedTime').innerText(),'4h 30m');checks++;
+    assert.equal(await page.locator('#trackedTime').innerText(),'12h 30m');checks++;
     assert.equal(await page.locator('#timeline img').count(),0);checks++;
     for(const width of [320,390,768,1024,1440]){
       await page.setViewportSize({width,height:844});
@@ -82,7 +82,7 @@ const server = http.createServer((request,response) => {
     await page.locator('#editActivity').fill('Correzione');
     await page.locator('#editTime').fill('13:00');
     await page.locator('#saveEdit').click();
-    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='5h');
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='13h');
     assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/d').activity),'Correzione');checks++;
     await page.locator('#timeline button').last().click();
     await page.evaluate(()=>{fixtureStore.get('users/test-user/activities/d').activity='Da altro dispositivo';fixtureNotify();});
@@ -94,7 +94,7 @@ const server = http.createServer((request,response) => {
     await page.locator('#tag').selectOption('Study');
     await page.locator('#dateTime').fill('2026-12-11T13:45');
     await page.locator('#addBtn').click();
-    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='5h 45m');
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='13h 45m');
     assert.equal(await page.locator('#dayLastTime').innerText(),'13:45');checks++;
     await page.clock.setFixedTime(new Date('2026-12-11T14:34:00+01:00'));
 
@@ -113,6 +113,12 @@ const server = http.createServer((request,response) => {
     await page.evaluate(()=>updateTimeRemaining());
     await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='0m');
     assert.equal(await page.locator('#timeline li').count(),0);checks++;
+    await page.evaluate(()=>{
+      fixtureStore.set('users/test-user/activities/wake',{activity:'Wake',tag:'Sleep',timestamp:'2026-12-12T00:02'});
+      fixtureNotify();
+    });
+    await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='2m');
+    assert.match(await page.locator('#timeline').innerText(),/Sleep · 2m/);checks++;
     await page.clock.setFixedTime(new Date('2026-12-11T14:35:00+01:00'));
     await page.evaluate(()=>updateTimeRemaining());
     await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===6);
@@ -132,11 +138,57 @@ const server = http.createServer((request,response) => {
     await page.locator('#saveEditBtn').click();
     await page.waitForFunction(()=>fixtureStore.get('users/test-user/activities/a').activity==='Attività aggiornata');
     assert.ok((await page.locator('#recTbody').textContent()).includes('Attività aggiornata'));checks++;
+    // The following date is outside both the day and the period being shown.
+    await page.evaluate(async()=>{
+      fixtureStore.set('users/test-user/activities/eve',{activity:'Fine sessione',tag:'Work',timestamp:'2026-11-30T22:20'});
+      fixtureStore.set('users/test-user/activities/night',{activity:'Lettura',tag:'Reading',timestamp:'2026-12-01T02:00:00'});
+      fixtureStore.set('users/test-user/activities/morning',{activity:'Wake',tag:'Sleep',timestamp:'2026-12-01T07:10'});
+      $('#dayPick').value=$('#perEnd').value='2026-11-30';
+      $('#perType').value='month';
+      await renderAll();
+    });
+    assert.match(await page.locator('#dailyRank').innerText(),/Reading\s+1h 40m/);checks++;
+    assert.match(await page.locator('#perRank').innerText(),/Reading\s+1h 40m/);checks++;
+    assert.equal(await page.locator('#d_avail').innerText(),'1h 40m');checks++;
+    await page.evaluate(async()=>{
+      $('#dayPick').value='2026-12-01';
+      $('#perEnd').value='2026-12-01';
+      $('#perType').value='week';
+      await renderAll();
+    });
+    assert.match(await page.locator('#dailyRank').innerText(),/Reading\s+2h/);checks++;
+    assert.match(await page.locator('#perRank').innerText(),/Reading\s+3h 40m/);checks++;
+    await page.evaluate(async()=>{ $('#dayPick').value='2026-12-03'; await renderDay(currentUid,'2026-12-03'); });
+    assert.equal(await page.locator('#daySleep').innerText(),'Sleep · 24h (automatico 24h)');checks++;
+    assert.equal(await page.locator('#d_avail').innerText(),'0m');checks++;
+    const cachedTotal=await page.evaluate(async()=>{
+      const cache = {
+        where(){return this;}, orderBy(){return this;}, limit(){return this;},
+        async get(){return {docs:[],metadata:{fromCache:true}};}
+      };
+      const {items,asOf}=await loadActivityWindow(cache,'2026-12-03','2026-12-04');
+      return daySummary(items,'2026-12-03',currentUid,asOf).total;
+    });
+    assert.equal(cachedTotal,0);checks++;
     await page.evaluate(()=>{for(const key of fixtureStore.keys())if(key.startsWith('users/test-user/activities/'))fixtureStore.delete(key);fixtureNotify();});
     await page.waitForFunction(()=>document.querySelector('#recTbody').textContent.includes('Nessun record'));
     await page.locator('#recSearch').fill('ricerca su tabella vuota');checks++;
 
     await page.goto(base+'/pages/calendar.html',{waitUntil:'networkidle'});
+    await page.evaluate(async()=>{
+      fixtureStore.set('users/test-user/activities/eve',{activity:'Fine sessione',tag:'Work',timestamp:'2026-11-30T22:20'});
+      fixtureStore.set('users/test-user/activities/night',{activity:'Lettura',tag:'Reading',timestamp:'2026-12-01T02:00'});
+      viewMonth=new Date(2026,10,1);
+      await renderCalendar();
+      await selectDay('2026-11-30');
+    });
+    assert.equal(await page.evaluate(()=>calcDayHealth('2026-11-30').perTag.Reading),100);checks++;
+    assert.match(await page.locator('#dayRecap').innerText(),/Reading \(1h 40m\)/);checks++;
+    assert.equal(await page.locator('#actList .act-item').count(),1);checks++;
+    await page.evaluate(()=>selectDay('2026-11-29'));
+    assert.match(await page.locator('.health-coverage').innerText(),/automatico 24h/);checks++;
+    assert.equal(await page.locator('#actList .act-item').count(),0);checks++;
+
     await page.evaluate(async()=>{viewMonth=new Date(2026,11,1);await renderCalendar();await selectDay('2026-12-11');});
     assert.equal(await page.locator('#dayRecap img').count(),0);checks++;
     await page.locator('#dayNote').fill('Nota salvata prima di cambiare mese');

@@ -110,12 +110,45 @@
     }
     return result;
   }
-  function daySegments(items, ymd) {
-    if (!validDate(ymd)) return [];
-    const sorted = items.filter(item => validTimestamp(item.timestamp) && item.timestamp.startsWith(ymd)).slice().sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-    return sorted.slice(0, -1).map((item, i) => ({...sorted[i + 1], start: new Date(item.timestamp).getTime(), end: new Date(sorted[i + 1].timestamp).getTime()})).filter(item => item.end > item.start);
+  // Calendar arithmetic on date labels must not depend on the offset at midnight.
+  function shiftDate(ymd, days) {
+    const date = new Date(ymd + 'T00:00:00Z');
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
   }
-  function summarizeDay(items, ymd, category, extra = []) {
+  function daySegments(items, ymd, asOf = Date.now()) {
+    if (!validDate(ymd)) return [];
+    const tomorrow = shiftDate(ymd, 1);
+    const midnight = new Date(ymd + 'T00:00:00').getTime();
+    const end = new Date(tomorrow + 'T00:00:00').getTime();
+    const today = [];
+    let next = null;
+    for (const item of items) {
+      const stamp = item.timestamp;
+      if (typeof stamp !== 'string' || (!stamp.startsWith(ymd) && !stamp.startsWith(tomorrow))) continue;
+      if (!validTimestamp(stamp)) continue;
+      const time = new Date(stamp).getTime();
+      if (time >= midnight && time < end) today.push({item, time});
+      else if (stamp.startsWith(tomorrow) && time >= end && (!next || time < next.time)) next = {item, time};
+    }
+    // Midnight is virtual. A closing tag owns everything since the last event,
+    // including the part on the previous date. Never bridge a missing day.
+    today.sort((a, b) => a.time - b.time);
+    const segments = [];
+    let start = midnight;
+    for (const {item, time} of today) {
+      if (time > start) segments.push({...item, start, end:time, automatic:false});
+      start = time;
+    }
+    if (today.length && next) {
+      segments.push({...next.item, start, end, closesNextDay:true, automatic:false});
+    } else if (end <= asOf) {
+      // Only a completed day can have an unrecorded tail, possibly a whole day.
+      segments.push({activity:'Sleep', tag:'Sleep', start, end, automatic:true});
+    }
+    return segments;
+  }
+  function summarizeDay(items, ymd, category, extra = [], asOf = Date.now()) {
     const start = new Date(ymd + 'T00:00:00'), end = new Date(start);
     end.setDate(end.getDate() + 1);
     const dayMinutes = (end - start) / 60000;
@@ -136,13 +169,14 @@
     }
     const perTag = Object.create(null);
     let non = merged.reduce((sum, range) => sum + (range[1] - range[0]) / 60000, 0), good = 0, neutral = 0, bad = 0, entertainment = 0;
-    const segments = daySegments(items, ymd);
-    let coverage = 0;
+    const segments = daySegments(items, ymd, asOf);
+    let coverage = 0, automaticSleep = 0;
     for (const block of segments) {
       const span = (block.end - block.start) / 60000;
       coverage += span;
       const overlap = merged.reduce((sum, range) => sum + Math.max(0, Math.min(block.end, range[1]) - Math.max(block.start, range[0])) / 60000, 0);
       const minutes = span - overlap;
+      if (block.automatic) automaticSleep += minutes;
       const tag = typeof block.tag === 'string' ? block.tag : '';
       perTag[tag] = (perTag[tag] || 0) + minutes;
       const cat = category(tag);
@@ -157,7 +191,7 @@
     neutral += tolerated;
     bad += entertainment - tolerated;
     const total = good + neutral + bad + non;
-    return {perTag, good, neutral, bad, non, avail, total, coverage, dayMinutes, health: total > 0 ? (good > bad ? 'good' : bad > good ? 'bad' : 'neutral') : null};
+    return {perTag, good, neutral, bad, non, avail, total, coverage, automaticSleep, dayMinutes, health: total > 0 ? (good > bad ? 'good' : bad > good ? 'bad' : 'neutral') : null};
   }
   function backup(input, scope = 'user') {
     if (!object(input)) throw new Error('Backup non valido');
@@ -189,6 +223,6 @@
     if (input.local?.extraNon) local.extraNon = extraNon(input.local.extraNon);
     return {documents: result, local};
   }
-  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, daySegments, summarizeDay, backup};
+  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, daySegments, summarizeDay, backup};
   if (typeof module !== 'undefined') module.exports = root.TimeData;
 })(typeof window !== 'undefined' ? window : globalThis);

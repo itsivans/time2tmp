@@ -8,7 +8,7 @@ const MAX_NOTE = 5000;
 let currentUid = null;
 let viewMonth = new Date();       // month being displayed
 let selectedDate = null;          // YYYY-MM-DD or null
-const actCache = new Map();       // "YYYY-MM" -> [{id, activity, tag, timestamp}, ...]
+const actCache = new Map();       // Month plus the first closing event on the following date
 const noteCache = new Map();      // "YYYY-MM-DD" -> "content"
 const noteDaysCache = new Map();  // "YYYY-MM" -> Set<"YYYY-MM-DD"> (days with notes)
 let noteTimer = null;
@@ -20,32 +20,18 @@ function noteCol(uid){ return db.collection(`users/${uid}/notes`); }
 /* ===== Fetch activities for a month (cached) ===== */
 async function loadMonthActivities(monthKey){
   const uid = currentUid;
-  if(actCache.has(monthKey)) return actCache.get(monthKey);
+  if(actCache.has(monthKey)) return actCache.get(monthKey).items;
 
   const [y, m] = monthKey.split('-').map(Number);
   const lastDay = new Date(y, m, 0).getDate();
-  const start = `${monthKey}-01T00:00`;
-  const next = new Date(y, m, 1);
-  const end = `${next.getFullYear()}-${String(next.getMonth()+1).padStart(2,'0')}-01T00:00`;
-
-  const result = await safeFirebaseCall(async ()=>{
-    const snap = await actCol(uid)
-      .where('timestamp','>=', start)
-      .where('timestamp','<', end)
-      .orderBy('timestamp','asc')
-      .get();
-    const arr = [];
-    snap.forEach(d=>{
-      try { arr.push({...TimeData.activity(d.data()), id:d.id}); }
-      catch (_) { console.warn('Attività ignorata: dati non validi', d.id); }
-    });
-    return arr;
-  }, 'Errore caricamento attività');
-
-  const activities = result || [];
-  if(uid !== currentUid) return [];
-  actCache.set(monthKey, activities);
-  return activities;
+  const end = TimeData.shiftDate(monthKey + '-01', lastDay);
+  const result = await safeFirebaseCall(
+    () => loadActivityWindow(actCol(uid), monthKey + '-01', end),
+    'Errore caricamento attività'
+  );
+  if (uid !== currentUid || !result) return [];
+  actCache.set(monthKey, result);
+  return result.items;
 }
 
 /* ===== Fetch which days in a month have notes ===== */
@@ -81,15 +67,17 @@ async function loadMonthNoteDays(monthKey){
 /**
  * Calculates the health of a day based on time spent in each tag category.
  * Time blocks are measured from one activity to the next.
- * Only the span between the first and last activity counts.
+ * The first tag of the following day also closes the previous evening.
  * Returns { good, bad, neutral, non, total, health } in minutes.
  * health = 'good' | 'bad' | 'neutral' | null (not enough data)
  */
 function calcDayHealth(dateStr){
-  const all = actCache.get(dateStr.slice(0,7)) || [];
+  const month = actCache.get(dateStr.slice(0,7));
+  if (!month) return null;
+  const {items:all, asOf} = month;
   let extra = [];
   try { extra = TimeData.extraNon(UserStorage.get('extra_non', currentUid, {}))[dateStr] || []; } catch (_) {}
-  const summary = TimeData.summarizeDay(all, dateStr, tag => SettingsService.getTagCategory(tag), extra);
+  const summary = TimeData.summarizeDay(all, dateStr, tag => SettingsService.getTagCategory(tag), extra, asOf);
   return summary.total > 0 ? summary : null;
 }
 
@@ -210,13 +198,16 @@ async function selectDay(dateStr){
 /* ===== Render Activities for Selected Day ===== */
 function renderDayActivities(dateStr){
   const monthKey = dateStr.slice(0,7);
-  const all = actCache.get(monthKey) || [];
+  const all = actCache.get(monthKey)?.items || [];
   const dayActs = all.filter(a=> a.timestamp.startsWith(dateStr));
 
   const list = $('#actList');
 
   if(dayActs.length === 0){
-    list.innerHTML = '<div class="act-empty">Nessuna attività registrata</div>';
+    const empty = document.createElement('div');
+    empty.className = 'act-empty';
+    empty.textContent = actCache.has(monthKey) ? 'Nessuna attività registrata' : 'Attività non disponibili';
+    list.replaceChildren(empty);
     return;
   }
 
@@ -266,11 +257,12 @@ function renderDayHealth(dateStr){
   const container = $('#actList');
 
   // Coverage info
-  const totalH = Math.floor(health.total / 60);
-  const totalM = Math.round(health.total % 60);
   const covEl = document.createElement('div');
   covEl.className = 'health-coverage';
-  covEl.textContent = `Copertura: ${totalH}h ${totalM}m tracciati`;
+  const lines = ['Copertura ' + fmtMins(health.total)];
+  if (health.perTag.Sleep) lines.push('Sleep ' + fmtMins(health.perTag.Sleep) +
+    (health.automaticSleep ? ' (automatico ' + fmtMins(health.automaticSleep) + ')' : ''));
+  covEl.textContent = lines.join(' · ');
   container.after(covEl);
 
   // Stacked bar
@@ -298,11 +290,9 @@ function renderDayHealth(dateStr){
   const dotColors = {good:'var(--good)', neutral:'var(--neutral)', bad:'var(--bad)', non:'var(--warn)'};
   segments.forEach(s=>{
     if(s.mins <= 0) return;
-    const h = Math.floor(s.mins / 60);
-    const m = Math.round(s.mins % 60);
     const item = document.createElement('span');
     item.className = 'hs-item';
-    item.innerHTML = `<span class="hs-dot" style="background:${dotColors[s.cat]}"></span> ${labels[s.cat]}: ${h}h${m > 0 ? ' '+m+'m' : ''}`;
+    item.innerHTML = `<span class="hs-dot" style="background:${dotColors[s.cat]}"></span> ${labels[s.cat]}: ${fmtMins(s.mins)}`;
     summary.appendChild(item);
   });
   bar.after(summary);
@@ -323,12 +313,12 @@ const SHORTHAND = {
   'o w': 'uscito dal lavoro', 'ow': 'uscito dal lavoro', 'out work': 'uscito dal lavoro',
   // Daily routine
   'wake': 'sveglia', 'wakeup': 'sveglia', 'wake up': 'sveglia',
-  'sleep': 'andato a dormire', 'bed': 'andato a dormire', 'nanna': 'andato a dormire',
+  'bed': 'andato a dormire', 'nanna': 'andato a dormire',
   'dinner': 'cena', 'lunch': 'pranzo', 'breakfast': 'colazione',
   'bar': 'passato dal bar', 'coffee': 'caffè',
   'shower': 'doccia', 'gym': 'palestra', 'bike': 'bicicletta',
   // Generic
-  'chill': 'relax', 'nut': 'nutrizione',
+  'chill': 'relax',
 };
 
 /**
@@ -362,19 +352,21 @@ function generateDayRecap(dateStr){
   recapEl.classList.add('hidden');
 
   const monthKey = dateStr.slice(0,7);
-  const all = actCache.get(monthKey) || [];
+  const all = actCache.get(monthKey)?.items || [];
   const dayActs = all
     .filter(a=> a.timestamp.startsWith(dateStr))
     .sort((a,b)=> a.timestamp.localeCompare(b.timestamp));
 
-  if(dayActs.length < 2) return;
+  if(!dayActs.length) return;
 
   const health = calcDayHealth(dateStr);
   if(!health) return;
 
   // === Build time blocks with enriched data ===
   const blocks = []; // {name, expanded, tag, cat, startTime, endTime, mins}
-  for(const segment of TimeData.daySegments(dayActs, dateStr)){
+  const segments = TimeData.daySegments(all, dateStr, actCache.get(monthKey).asOf);
+  for(const segment of segments){
+    if (segment.automatic) continue;
     const mins = (segment.end - segment.start) / 60000;
     blocks.push({
       name: segment.activity,
@@ -386,6 +378,8 @@ function generateDayRecap(dateStr){
       mins
     });
   }
+
+  if (!blocks.length) return;
 
   // === Merge consecutive same-activity blocks ===
   const merged = [];
@@ -414,10 +408,11 @@ function generateDayRecap(dateStr){
   const catLabels = {good:'produttivo', bad:'spreco', neutral:'neutro', non:'routine'};
 
   // === Key moments ===
-  const wakeTime = dayActs[0].timestamp.slice(11,16);
+  const wake = dayActs.find(row => ['wake','wakeup','wake up','sveglia'].includes(row.activity.toLowerCase().trim()));
+  const firstTime = dayActs[0].timestamp.slice(11,16);
   const lastTime = dayActs[dayActs.length-1].timestamp.slice(11,16);
   const wakeExpanded = expandActivity(dayActs[0].activity, dayActs[0].tag);
-  const lastExpanded = expandActivity(dayActs[dayActs.length-1].activity, dayActs[dayActs.length-1].tag);
+
 
   // === Verdict ===
   let emoji, title, verdictClass;
@@ -444,13 +439,10 @@ function generateDayRecap(dateStr){
   const parts = [];
 
   // 1. Wake / start of day
-  const wakeIsWake = ['wake','wakeup','wake up','sveglia'].includes(dayActs[0].activity.toLowerCase().trim());
-  if(wakeIsWake){
-    const wakeH = parseInt(wakeTime.split(':')[0]);
-    const wakeComment = wakeH <= 6 ? ' (mattiniero!)' : wakeH >= 10 ? ' (tardi)' : '';
-    parts.push(`Sveglia alle <span class="highlight">${wakeTime}</span>${wakeComment}`);
+  if(wake){
+    parts.push(`Sveglia alle <span class="highlight">${wake.timestamp.slice(11,16)}</span>`);
   } else {
-    parts.push(`Giornata iniziata alle ${wakeTime} con <span class="highlight">${escapeHtml(wakeExpanded)}</span>`);
+    parts.push(`Prima registrazione alle ${firstTime} · <span class="highlight">${escapeHtml(wakeExpanded)}</span>`);
   }
 
   // 2. Tell the story of what happened — group into phases (morning/afternoon/evening)
@@ -504,11 +496,10 @@ function generateDayRecap(dateStr){
     }
   });
 
-  // 5. End of day
-  if(lastTime >= '23:00'){
-    parts.push(`Giornata lunga, chiusa alle ${lastTime}`);
-  } else if(lastTime >= '21:00'){
-    parts.push(`Fine giornata alle ${lastTime}`);
+  // Events entered after midnight close the previous evening too.
+  const tail = segments.at(-1);
+  if (tail?.closesNextDay) {
+    parts.push(`Dalle ${lastTime} a mezzanotte · ${escapeHtml(tail.tag)} (${fmtMins((tail.end - tail.start) / 60000)})`);
   }
 
   // === Render ===
@@ -524,7 +515,7 @@ function generateDayRecap(dateStr){
       <div class="recap-meta">
         <span>⏱️ ${fmtMins(health.total)} tracciati</span>
         <span>📊 ${dayActs.length} attività</span>
-        <span>🕐 ${wakeTime} → ${lastTime}</span>
+        <span>🕐 ${firstTime} → ${lastTime}</span>
         ${goodPct > 0 ? `<span>✅ ${goodPct}% produttivo</span>` : ''}
         ${badPct > 0 ? `<span>❌ ${badPct}% spreco</span>` : ''}
       </div>

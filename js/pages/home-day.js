@@ -1,4 +1,4 @@
-/* The first marker opens the day. Each subsequent marker closes an interval. */
+/* Each marker closes an interval, starting at local midnight. */
 const HomeDay = (() => {
   const dialog = $('#editDialog');
   const list = $('#timeline');
@@ -44,7 +44,7 @@ const HomeDay = (() => {
     $('#intervalCount').textContent = segments.length === 1 ? '1 intervallo' : segments.length + ' intervalli';
     $('#dayLastTime').textContent = last ? last.timestamp.slice(11, 16) : '—';
     $('#dayLastName').textContent = last ? last.activity : 'Nessuna';
-    $('#dayEmpty').textContent = rows.length ? '' : 'Registra la prima attività di oggi. Dalla seconda vedrai anche le durate.';
+    $('#dayEmpty').textContent = rows.length ? '' : 'Registra la prima attività per assegnare il tempo trascorso da mezzanotte.';
     $('#dayEmpty').hidden = !!rows.length;
     chart.replaceChildren();
     list.replaceChildren();
@@ -156,9 +156,8 @@ const HomeDay = (() => {
     }, () => {
       if (current(scope)) $('#lastRecord').textContent = 'Ultima attività non disponibile';
     });
-    const tomorrow = new Date(day + 'T00:00:00Z');
-    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-    scope.unsubscribeDay = collection.where('timestamp','>=',day).where('timestamp','<',tomorrow.toISOString().slice(0,10))
+    const tomorrow = TimeData.shiftDate(day, 1);
+    scope.unsubscribeDay = collection.where('timestamp','>=',day).where('timestamp','<',tomorrow)
       .orderBy('timestamp').onSnapshot({includeMetadataChanges:true}, snapshot => {
         if (!current(scope)) return;
         const rows = snapshot.docs.map(doc => ({...doc.data(), id:doc.id}))

@@ -17,10 +17,10 @@
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
 <!-- External JavaScript modules -->
-<script src="../js/data-model.js"></script>
+<script src="../js/data-model.js?v=121"></script>
 <script src="../js/user-storage.js"></script>
 <script src="../js/config.js"></script>
-<script src="../js/utils.js"></script>
+<script src="../js/utils.js?v=121"></script>
 <script src="../js/theme.js"></script>
 <script src="../js/settings-service.js"></script>
 
@@ -244,6 +244,8 @@
           <span id="d_bar_wast" class="bad" style="width:0%"></span>
         </div>
 
+        <div class="chartNote" id="daySleep"></div>
+
         <!-- Pannello Non gestibile extra -->
         <div class="ngx">
           <div class="row">
@@ -283,7 +285,8 @@
     <div class="row" style="margin-top:6px">
       <div class="col">
         <div class="chartBox small"><canvas id="perTrend"></canvas></div>
-        <div class="chartNote">Linea: X = giorni, Y = % del tempo <b>disponibile</b> per bucket.</div>
+        <div class="chartNote">Linea: X = giorni, Y = % del tempo <b>disponibile</b> per categoria.</div>
+        <div class="chartNote" id="periodSleep"></div>
       </div>
       <div class="col">
         <table>
@@ -365,6 +368,6 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/pages/statistics.js"></script>
+<script src="../js/pages/statistics.js?v=121"></script>
 </body>
 </html>

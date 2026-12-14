@@ -36,8 +36,9 @@ Dopo il deploy verificare login, recupero password, creazione/modifica/eliminazi
 calendario, salvataggio note cambiando mese, backup e ripristino in un account di
 prova. Confrontare due account per verificare l'isolamento sia cloud sia locale.
 Il tag mantiene la convenzione storica: descrive l'intervallo appena concluso.
-Calendario e statistiche ora contano gli stessi intervalli; non vengono inventate
-ore esterne ai marker registrati. I record memorizzati non vengono modificati.
+Controllare la suddivisione a mezzanotte anche a fine mese e la voce Sleep
+automatico nei giorni conclusi senza dati. Il calcolo descritto nel README
+non modifica i record memorizzati.
 
 Il service worker ha una nuova versione e aggiorna le risorse pubbliche dalla rete.
 Chi usa una vecchia cache offline deve tornare online e riaprire l'app. Sui

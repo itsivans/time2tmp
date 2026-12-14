@@ -204,6 +204,27 @@ function todayYMD() {
   return localDate.toISOString().split('T')[0];
 }
 
+// Read the date range plus the first closing event on the following date.
+// One bounded lookup per range, even for an entire year.
+async function loadActivityWindow(collection, start, endExclusive) {
+  const range = (from, to) => collection
+    .where('timestamp','>=', from + 'T00:00')
+    .where('timestamp','<', to + 'T00:00')
+    .orderBy('timestamp','asc');
+  const [records, boundary] = await Promise.all([
+    range(start, endExclusive).get(),
+    range(endExclusive, TimeData.shiftDate(endExclusive, 1)).limit(1).get()
+  ]);
+  const items = [];
+  for (const doc of [...records.docs, ...boundary.docs]) {
+    try { items.push({...TimeData.activity(doc.data()), id:doc.id}); }
+    catch (_) { console.warn('Attività ignorata: dati non validi', doc.id); }
+  }
+  // An incomplete offline cache is not proof of an empty day.
+  const asOf = records.metadata?.fromCache || boundary.metadata?.fromCache ? 0 : Date.now();
+  return {items, asOf};
+}
+
 /**
  * Converts YYYY-MM-DD to start of day ISO timestamp
  * @param {string} ymd - Date in YYYY-MM-DD format

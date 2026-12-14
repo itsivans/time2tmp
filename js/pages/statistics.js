@@ -22,7 +22,7 @@ const DEFAULT_TAGS = SettingsService.DEFAULT_TAGS.map(t => t.name);
 const dayStart = d => `${d}T00:00`;
 const dayEnd   = d => `${d}T23:59:59`;
 function todayYMD(){ const now=new Date(); const tz=-now.getTimezoneOffset(); return new Date(now.getTime()+tz*60000).toISOString().slice(0,10); }
-function addDaysYMD(ymd, d){ const [y,m,dy]=ymd.split('-').map(Number); const dt=new Date(Date.UTC(y,m-1,dy)); dt.setUTCDate(dt.getUTCDate()+d); return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}-${String(dt.getUTCDate()).padStart(2,'0')}`; }
+const addDaysYMD = TimeData.shiftDate;
 function fmtHM(m){ m=Math.round(m); const h=Math.floor(m/60),mm=m%60; if(h>0&&mm>0)return `${h}h ${mm}m`; if(h>0)return `${h}h`; return `${mm}m`; }
 
 function col(uid){ return db.collection(`users/${uid}/activities`); }
@@ -49,8 +49,8 @@ function clipNgxToDayMins(from,to){
 }
 
 /* ===== Aggregazioni per grafici ===== */
-function daySummary(items, ymd, uid){
-  return TimeData.summarizeDay(items, ymd, tagCategory, loadNgxFor(uid, ymd));
+function daySummary(items, ymd, uid, asOf){
+  return TimeData.summarizeDay(items, ymd, tagCategory, loadNgxFor(uid, ymd), asOf);
 }
 
 function rankGest(perTag){
@@ -63,15 +63,14 @@ function percent(n,tot){ return tot>0?Math.round(100*n/tot):0; }
 let dailyDonut, perTrend;
 function destroyChart(ch){ if(ch) ch.destroy(); }
 
-async function fetchDay(uid, ymd){
-  const snap=await col(uid).where('timestamp','>=',dayStart(ymd)).where('timestamp','<',dayStart(addDaysYMD(ymd,1))).orderBy('timestamp').get();
-  const a=[]; snap.forEach(d=>a.push({tag:d.data().tag, timestamp:d.data().timestamp}));
-  return a;
-}
 async function renderDay(uid, ymd){
-  const items=await fetchDay(uid, ymd);
+  if (!TimeData.validDate(ymd)) return;
+  const {items, asOf}=await loadActivityWindow(col(uid), ymd, addDaysYMD(ymd,1));
   if (uid !== currentUid || $('#dayPick').value !== ymd) return;
-  const totals = daySummary(items, ymd, uid);
+  const totals = daySummary(items, ymd, uid, asOf);
+  const sleep = totals.perTag.Sleep || 0;
+  $('#daySleep').textContent = sleep ? 'Sleep · ' + fmtHM(sleep) +
+    (totals.automaticSleep ? ' (automatico ' + fmtHM(totals.automaticSleep) + ')' : '') : '';
   const perTag = totals.perTag;
 
   destroyChart(dailyDonut);
@@ -137,33 +136,34 @@ function bindNgxControls(){
 }
 
 /* ===== Periodo ===== */
-async function fetchRange(uid, start, end){
-  const snap=await col(uid).where('timestamp','>=',dayStart(start)).where('timestamp','<',dayStart(addDaysYMD(end,1))).orderBy('timestamp').get();
-  const a=[]; snap.forEach(d=>a.push({tag:d.data().tag,timestamp:d.data().timestamp})); return a;
-}
 async function renderPeriod(uid){
   const type=$('#perType').value;
   const endYmd=$('#perEnd').value||todayYMD();
   const startYmd=(type==='week')?addDaysYMD(endYmd,-6):(type==='month'?`${endYmd.slice(0,7)}-01`:`${endYmd.slice(0,4)}-01-01`);
-  const snap=await fetchRange(uid,startYmd,endYmd);
+  if (!TimeData.validDate(endYmd)) return;
+  const {items, asOf}=await loadActivityWindow(col(uid), startYmd, addDaysYMD(endYmd,1));
   if (uid !== currentUid || ($('#perEnd').value || todayYMD()) !== endYmd || $('#perType').value !== type) return;
 
   const byDate=new Map();
-  snap.forEach(d=>{ const k=String(d.timestamp).slice(0,10); if(!byDate.has(k)) byDate.set(k,[]); byDate.get(k).push({tag:d.tag,timestamp:d.timestamp});});
-  const days=[]; for(let d=startYmd; d<=endYmd; d=addDaysYMD(d,1)) days.push(d);
-
-  const firstTag={};
-  for(const d of days){ const arr=(byDate.get(d)||[]).sort((a,b)=>a.timestamp<b.timestamp?-1:1); firstTag[d]=arr.length?arr[0].tag:null; }
-
-  const serGood=[],serNeutral=[],serBad=[], perTagAll=Object.create(null);
-  for(let i=0;i<days.length;i++){
-    const d=days[i]; const arr=(byDate.get(d)||[]).sort((a,b)=>a.timestamp<b.timestamp?-1:1);
-    const t=daySummary(arr,d,uid);
+  for (const row of items) {
+    const key=row.timestamp.slice(0,10);
+    if (!byDate.has(key)) byDate.set(key,[]);
+    byDate.get(key).push(row);
+  }
+  const days=[], serGood=[],serNeutral=[],serBad=[], perTagAll=Object.create(null);
+  let automaticSleep=0;
+  for(let d=startYmd; d<=endYmd; d=addDaysYMD(d,1)){
+    days.push(d);
+    const rows = byDate.get(d) || [];
+    const next = byDate.get(addDaysYMD(d,1))?.[0];
+    const t=daySummary(next ? [...rows,next] : rows,d,uid,asOf);
+    automaticSleep += t.automaticSleep;
     const perTag=t.perTag;
     serGood.push(percent(t.good,t.avail)); serNeutral.push(percent(t.neutral,t.avail)); serBad.push(percent(t.bad,t.avail));
     for (const [tag,min] of Object.entries(perTag)){ if(tagCategory(tag)!=='non') perTagAll[tag]=(perTagAll[tag]||0)+min; }
   }
 
+  $('#periodSleep').textContent = automaticSleep ? 'Sleep automatico nel periodo · ' + fmtHM(automaticSleep) : '';
   destroyChart(perTrend);
   perTrend=new Chart(document.getElementById('perTrend').getContext('2d'),{
     type:'line',
@@ -336,6 +336,7 @@ function bindTableActions(){
     }else if(btn.classList.contains('del')){
       if(!confirm('Eliminare definitivamente questo record?')) return;
       try{ await col(currentUid).doc(id).delete(); tr.remove(); if(!document.querySelector('#recTbody tr')) setTableEmpty();
+        void renderAll();
         const cur = parseInt(($('#recCount').textContent.match(/\d+/)||[0])[0],10)||1;
         $('#recCount').textContent = `(${Math.max(0,cur-1)}${recHasMore?'+':''})`;
       }catch(err){ alert('Errore eliminazione: '+err.message); }
@@ -385,6 +386,7 @@ async function saveEdit(){
     if (uid !== currentUid || auth.currentUser?.uid !== uid) throw new Error('Sessione cambiata');
     await ref.set(TimeData.activity({...existing.data(), activity, tag, timestamp: ts}));
     closeEdit();
+    void renderAll();
     // aggiorna DOM (se la riga è presente)
     const tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
     if(tr){
@@ -406,6 +408,7 @@ async function deleteFromOverlay(){
     if(tr) tr.remove();
     if(!document.querySelector('#recTbody tr')) setTableEmpty();
     closeEdit();
+    void renderAll();
   }catch(e){ alert('Errore eliminazione: '+e.message); }
 }
 
