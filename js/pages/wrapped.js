@@ -72,6 +72,7 @@ const WrappedView = (() => {
     for (const doc of snapshot.docs) {
       try {
         const ts=TimeData.activity(doc.data()).timestamp;
+        if (TimeData.isStart({...doc.data(),id:doc.id})) continue;
         if (Date.parse(ts)<=Date.now()) found.add(monthKey(ts));
       } catch { /* Skip malformed legacy events. */ }
     }
@@ -158,9 +159,11 @@ const WrappedView = (() => {
         if (!valid(ticket)) return;
         historyReady=true;
         if (snap.empty) {olderThan=null;break;}
-        const m=String(snap.docs[0].data().timestamp).slice(0,7);
+        const doc=snap.docs[0];
+        const m=String(doc.data().timestamp).slice(0,7);
         if (!validMonth(m) || (olderThan && m>=olderThan)) throw Error('Data non valida');
         olderThan=m;
+        if (TimeData.isStart({...doc.data(),id:doc.id})) continue;
         if (!recent.includes(m)) {
           recent.push(m);
           recent.sort().reverse();

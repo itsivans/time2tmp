@@ -1,9 +1,10 @@
-const CACHE_NAME = 'time-1.2.4-v22';
+const CACHE_NAME = 'time-1.2.5-v23';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'assets/icons/sessions.svg', 'css/sessions.css', 'js/sessions.js',
   'css/wrapped.css', 'js/wrapped.js', 'js/pages/wrapped.js',
+  'css/guide.css', 'js/pages/guide.js',
   'css/home.css', 'css/shared.css', 'css/theme.css', 'js/pretheme.js', 'js/data-model.js',
   'js/user-storage.js', 'js/config.js', 'js/utils.js', 'js/theme.js',
   'js/settings-service.js', 'js/ui-enhancements.js', 'js/backup-service.js',
@@ -11,6 +12,8 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['css/guide.css','js/pages/guide.js','js/data-model.js','js/settings-service.js','js/pages/home-day.js','js/pages/calendar.js',
+    'js/pages/home.js','js/wrapped.js','js/pages/wrapped.js','js/pages/statistics.js'].map(file=>file+'?v=125'),
   ...['js/config.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12'),
   ...['js/data-model.js','js/utils.js','js/pages/calendar.js'].map(file => file + '?v=121'),
   'js/utils.js?v=122',

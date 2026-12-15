@@ -17,18 +17,19 @@
   <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
 
   <!-- External JavaScript modules -->
-  <script src="js/data-model.js?v=123"></script>
+  <script src="js/data-model.js?v=125"></script>
 <script src="js/user-storage.js"></script>
 <script src="js/config.js?v=12"></script>
   <script src="js/utils.js?v=122"></script>
   <script src="js/theme.js"></script>
-  <script src="js/settings-service.js?v=123"></script>
+  <script src="js/settings-service.js?v=125"></script>
 
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=123">
 
   <link rel="stylesheet" href="css/home.css?v=124">
   <link rel="stylesheet" href="css/sessions.css?v=123">
+  <link rel="stylesheet" href="css/guide.css?v=125">
 </head>
 <body class="preauth">
   <div class="container">
@@ -99,8 +100,13 @@
         </div>
       </section>
       <aside id="firstSteps" hidden>
-        <a href="pages/settings.html#guida"><strong>Come iniziare</strong><span>Guida rapida in 3 passi →</span></a>
+        <a href="#come-iniziare" id="startGuide"><strong>Come iniziare</strong><span>Prova la guida interattiva →</span></a>
         <button id="dismissGuide" aria-label="Nascondi la guida">×</button>
+      </aside>
+      <aside id="ongoing" hidden>
+        <div><strong id="ongoingName"></strong><p id="ongoingHint"></p></div>
+        <button id="ongoingEdit" type="button">Inserisci fine</button>
+        <button id="ongoingDismiss" type="button" aria-label="Nascondi promemoria">×</button>
       </aside>
       <div class="home-grid">
         <section class="card composer">
@@ -166,10 +172,21 @@
     </dialog>
   </div>
   <div id="toast" role="status"></div>
+  <dialog id="guide" aria-labelledby="guideHeading">
+    <div class="g-top">
+      <button id="guideBack" type="button" aria-label="Passaggio precedente">←</button>
+      <strong>Come iniziare</strong>
+      <button id="guideExit" type="button">Salta</button>
+    </div>
+    <div class="g-progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="guidePage"></div>
+    <p id="guideError" role="alert"></p>
+  </dialog>
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
   <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-day.js?v=123"></script>
-  <script src="js/pages/home.js?v=124"></script>
+  <script src="js/pages/home-day.js?v=125"></script>
+  <script src="js/pages/guide.js?v=125"></script>
+  <script src="js/pages/home.js?v=125"></script>
 </body>
 </html>

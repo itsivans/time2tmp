@@ -401,6 +401,7 @@ async function openEdit(id){
     if(!signedIn(uid) || currentEditId!==id) return;
     if(!snap.exists) return alert('Documento non trovato.');
     const d=snap.data();
+    $('#editActivity').disabled=$('#editTag').disabled=TimeData.isStart({...d,id});
     $('#editActivity').value = d.activity||'';
     $('#editTag').value      = d.tag||'';
     $('#editDateTime').value = (d.timestamp||'').slice(0,16);
@@ -465,7 +466,7 @@ async function buildTagCloud(uid){
     const snap=await col(uid).orderBy('timestamp','desc').limit(500).get();
     if(!signedIn(uid)) return;
     WrappedView.discover(snap);
-    snap.forEach(doc=>{ const value=doc.data().tag; const t=typeof value==='string'?value.trim():''; if(t) seen.add(t); });
+    snap.forEach(doc=>{ if(TimeData.isStart({...doc.data(),id:doc.id}))return; const value=doc.data().tag; const t=typeof value==='string'?value.trim():''; if(t) seen.add(t); });
   }catch(e){ console.warn('Tag cloud read error', e.message); }
   if(!signedIn(uid)) return;
   const tags=Array.from(seen).sort((a,b)=>a.localeCompare(b));

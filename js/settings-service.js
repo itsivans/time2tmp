@@ -310,6 +310,38 @@ function getTemplates(settings = cachedSettings) {
   return [...DEFAULT_TEMPLATES];
 }
 
+// Add the selected shortcuts together. Re-read inside the transaction so a
+// concurrent settings edit on another phone cannot be replaced by a stale list.
+async function addGuideTemplates(uid, entries) {
+  if (!Array.isArray(entries) || !entries.length || entries.length>2) throw Error('Scegli uno o due pulsanti.');
+  const additions=entries.map(({name,tag,emoji})=>({
+    id:crypto.randomUUID(),name:name.trim(),tag,emoji:emoji||'📌',direction:null,location:null
+  }));
+  const current=()=>uid && uid===activeUid && uid===auth.currentUser?.uid;
+  if (!current()) throw Error('Sessione cambiata.');
+  const ref=getSettingsRef(uid);
+  const templates=await db.runTransaction(async tx=>{
+    const snapshot=await tx.get(ref);
+    if (!current()) throw Error('Sessione cambiata.');
+    const raw=snapshot.exists?snapshot.data():{};
+    const latest=TimeData.settings(raw);
+    const existing=getTemplates(latest);
+    const names=new Set(existing.map(t=>t.name.trim().toLowerCase()));
+    const tags=getAllTags(latest).map(t=>t.name);
+    for (const t of additions) {
+      if (!t.name || !tags.includes(t.tag)) throw Error('Inserisci un nome e scegli un tag disponibile.');
+      if (names.has(t.name.toLowerCase())) throw Error('Nome già presente. Scegline uno diverso.');
+      names.add(t.name.toLowerCase());
+    }
+    if (existing.length+additions.length>100) throw Error('Hai raggiunto il limite di 100 pulsanti.');
+    const templates=[...(raw.templates ?? DEFAULT_TEMPLATES),...additions];
+    TimeData.settings({templates});
+    tx.set(ref,{templates,updatedAt:new Date().toISOString()},{merge:true});
+    return templates;
+  });
+  if (current()) cachedSettings={...cachedSettings,templates};
+}
+
 const placeKey = place => (place || '').trim().toLowerCase();
 
 function templatePairs(templates=getTemplates()) {
@@ -532,6 +564,7 @@ window.SettingsService = {
 
   // Template functions
   getTemplates,
+  addGuideTemplates,
   templatePairs,
   pairTemplates,
   unpairTemplates,

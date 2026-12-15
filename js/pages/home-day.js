@@ -41,12 +41,13 @@ const HomeDay = (() => {
     $('#intervalCount').textContent = segments.length === 1 ? '1 intervallo' : segments.length + ' intervalli';
     $('#dayLastTime').textContent = last ? last.timestamp.slice(11, 16) : '—';
     $('#dayLastName').textContent = last ? last.activity : 'Nessuna';
-    $('#dayEmpty').textContent = rows.length ? '' : 'Registra la prima attività per assegnare il tempo trascorso da mezzanotte.';
+    $('#dayEmpty').textContent = rows.length ? '' : 'Quando finisci un’attività, registrala qui sopra.';
     $('#dayEmpty').hidden = !!rows.length;
     chart.replaceChildren();
     const categoryTimes=new Map();
     list.replaceChildren();
     for (const row of rows) {
+      if (TimeData.isStart(row) && row.timestamp.slice(11,16)==='00:00' && rows.length>1) continue;
       const ms = durations.get(row.id);
       if (ms) {
         const category=SettingsService.getTagCategory(row.tag);
@@ -73,7 +74,8 @@ const HomeDay = (() => {
       const detail = element('small',row.tag);
       const overnight = whole && whole.parts[0].day !== scope.day;
       if (overnight) detail.append(element('em',' · '+duration(whole.end-whole.start)+' totali'));
-      if (!whole) detail.append(row === rows[0] ? ' · Inizio giornata' : ' · Stesso orario');
+      if (TimeData.isStart(row)) detail.textContent='Si conta da qui';
+      else if (!whole) detail.append(row === rows[0] ? ' · Inizio giornata' : ' · Stesso orario');
       description.append(element('b', row.activity+direction),detail);
       const elapsed = element('span',duration(ms||0)+(overnight?' oggi':''));
       elapsed.className = 't-duration';
@@ -107,6 +109,7 @@ const HomeDay = (() => {
   function openEdit(scope, row) {
     if (!current(scope)) return;
     editing = {scope, row};
+    $('#editActivity').disabled=$('#editTag').disabled=TimeData.isStart(row);
     $('#editActivity').value = row.activity;
     $('#editTime').value = row.timestamp.slice(11, 19);
     const tags = new Set([...SettingsService.getTagNames(), row.tag]);
@@ -181,7 +184,7 @@ const HomeDay = (() => {
     const collection = db.collection('users/' + uid + '/activities');
     const scope = session = {uid, day, collection, onLast, onClock, previous:null, rows:null};
     $('#todayDate').textContent = new Date().toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
-    scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot(snapshot => {
+    scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot({includeMetadataChanges:true},snapshot => {
       if (current(scope) && !(snapshot.empty && snapshot.metadata?.fromCache)) onLast(snapshot.docs[0]?.data() || null);
     }, () => {
       if (current(scope)) $('#lastRecord').textContent = 'Ultima attività non disponibile';

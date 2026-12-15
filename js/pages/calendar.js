@@ -100,7 +100,7 @@ async function renderCalendar(){
 
   // Build a Set of dates with activities
   const actDays = new Set();
-  activities.forEach(a=>{ actDays.add(a.timestamp.slice(0,10)); });
+  activities.forEach(a=>{ if(!TimeData.isStart(a)) actDays.add(a.timestamp.slice(0,10)); });
 
   const firstDay = new Date(y, m, 1).getDay(); // 0=Sun
   const daysInMonth = new Date(y, m+1, 0).getDate();
@@ -199,7 +199,7 @@ async function selectDay(dateStr){
 function renderDayActivities(dateStr){
   const monthKey = dateStr.slice(0,7);
   const all = actCache.get(monthKey)?.items || [];
-  const dayActs = all.filter(a=> a.timestamp.startsWith(dateStr));
+  const dayActs = all.filter(a=> a.timestamp.startsWith(dateStr) && !TimeData.isStart(a));
 
   const list = $('#actList');
 
@@ -354,7 +354,7 @@ function generateDayRecap(dateStr){
   const monthKey = dateStr.slice(0,7);
   const all = actCache.get(monthKey)?.items || [];
   const dayActs = all
-    .filter(a=> a.timestamp.startsWith(dateStr))
+    .filter(a=> a.timestamp.startsWith(dateStr) && !TimeData.isStart(a))
     .sort((a,b)=> a.timestamp.localeCompare(b.timestamp));
 
   if(!dayActs.length) return;

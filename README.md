@@ -34,7 +34,12 @@ Ogni evento chiude l'intervallo precedente con il tag scelto dall'utente.
 La giornata va dalle 00:00 locali alla mezzanotte successiva. Home, calendario e
 statistiche usano il calcolo condiviso in `js/data-model.js`.
 
-- Il primo evento assegna il proprio tag al tempo trascorso da mezzanotte.
+- Il primo evento del giorno parte da mezzanotte, salvo un inizio esplicito.
+  Al primo inserimento dell'account si può indicare l'ora effettiva di inizio.
+  Il riferimento `time-start-v1` nella raccolta attività segna solo un orario.
+  Non ha durata e non conta come attività nel Wrapped. Se si inizia alle 14,
+  un evento delle 14:30 vale 30 minuti. Il riferimento si può correggere
+  con la matita come gli altri orari.
 - In una giornata con registrazioni, l'ultimo intervallo si chiude con il tag
   del primo evento del giorno immediatamente successivo. Un'attività tra le
   22:20 e le 02:00 vale 1h 40m nella prima data e 2h nella seconda.
@@ -42,6 +47,8 @@ statistiche usano il calcolo condiviso in `js/data-model.js`.
   conservano i giorni vuoti e le sere senza chiusura, anche se consultate in futuro.
   I tag effettivamente registrati continuano a valere anche nello storico.
 - Dalla decorrenza, un giorno concluso senza eventi conta come Sleep automatico.
+  Sono esclusi i giorni vuoti precedenti alla creazione dell'account e le
+  giornate terminate con il solo riferimento di inizio.
   Se manca il primo evento del giorno successivo, lo stesso criterio completa
   il tratto serale. Il calcolo viene aggiornato alla lettura successiva dei dati
   e non crea documenti. Il primo giorno idoneo si chiude alle 00:00 del 15 dicembre.
@@ -56,8 +63,21 @@ gestibile. L'eccedenza viene classificata come spreco.
 
 ## Personalizzare la Home
 
-La guida in tre passi compare nella Home quando l'account non ha ancora
-registrazioni. Si può riaprire da Impostazioni → Guida rapida.
+Come iniziare si apre dopo la registrazione. Si può saltare e riaprire
+da Impostazioni → Guida rapida oppure dalla Home senza registrazioni.
+La prova di OUT Ufficio, IN Casa e inserimento manuale e le viste di 1, 7 e
+30 giorni usano solo esempi in memoria. Nella configurazione si possono
+salvare fino a due nuovi pulsanti insieme, mantenendo quelli esistenti.
+La modalità di prova `index.html#prova-guida` è accessibile anche senza
+account. In questa modalità anche la configurazione resta in memoria.
+
+Per un account senza attività, Ricostruisci la giornata prepara una bozza da
+mezzanotte all'ora locale. La conferma salva insieme il punto iniziale e le
+sole voci concluse. Un'attività in corso resta come promemoria locale in Home
+fino al prossimo evento, alla chiusura del promemoria o alla fine della
+sessione. Non vengono inviati avvisi di sistema e non si usa la posizione.
+Inizia solo da adesso registra invece il punto di partenza corrente. Inserisci
+un solo evento permette di indicare l'ora di inizio prima di confermare.
 
 - Toccare Tempo rimasto o aprire Impostazioni → Ora di dormire. Fino al primo
   salvataggio il conto arriva a mezzanotte. Con un obiettivo attivo il ritardo

@@ -44,6 +44,9 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.ok(await page.locator('#firstSteps').isVisible());
     await snap('welcome');
     await click('#firstSteps a');
+    await page.waitForSelector('#guide[data-step=welcome]');
+    await click('#guideExit');
+    await go('/pages/settings.html#guida');
     await page.waitForSelector('#guida[open]');
     assert.equal(await page.locator('#guida li').count(),3);
     await snap('guide');

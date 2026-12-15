@@ -4,6 +4,7 @@ module.exports = [
   'css/home.css', 'css/shared.css', 'css/theme.css', 'css/sessions.css',
   'assets/icons/sessions.svg', 'js/sessions.js',
   'css/wrapped.css', 'js/wrapped.js', 'js/pages/wrapped.js',
+  'css/guide.css', 'js/pages/guide.js',
   'js/pretheme.js', 'js/data-model.js', 'js/user-storage.js',
   'js/config.js', 'js/utils.js', 'js/theme.js', 'js/settings-service.js',
   'js/ui-enhancements.js', 'js/backup-service.js',

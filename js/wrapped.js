@@ -93,7 +93,7 @@
       if (item.automatic) continue;
       let clean;
       try { clean=data.activity(item); } catch { continue; }
-      if (Date.parse(clean.timestamp)<=now) markers.push(clean);
+      if (Date.parse(clean.timestamp)<=now) markers.push({...clean,id:item.id});
     }
     markers.sort((a,b)=>a.timestamp.localeCompare(b.timestamp));
     const activities=new Map(), tags=new Map();
@@ -103,6 +103,7 @@
       return index.get(id);
     }
     for (const item of markers) {
+      if (data.isStart(item)) continue;
       const day=dates.get(item.timestamp.slice(0,10));
       if (!day) continue;
       day.count++;

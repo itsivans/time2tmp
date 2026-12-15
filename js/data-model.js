@@ -5,6 +5,14 @@
   const COLLECTIONS = ['activities', 'notes', 'settings'];
   // Fixed local calendar date. Earlier gaps must stay empty on every later read.
   const AUTO_SLEEP_FROM = '2026-12-14';
+  // A user-confirmed starting point is an endpoint, never a duration.
+  const START_ID = 'time-start-v1';
+  function trackingStart(timestamp) {
+    return activity({timestamp,activity:'Inizio tracciamento',tag:'Non tracciato'});
+  }
+  function isStart(item) {
+    return item?.id===START_ID && item.activity==='Inizio tracciamento' && item.tag==='Non tracciato';
+  }
   const isClock = value => typeof value==='string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -168,12 +176,14 @@
     const segments = [];
     let start = midnight;
     for (const {item, time} of today) {
-      if (time > start) segments.push({...item, start, end:time, automatic:false});
+      if (time > start && !isStart(item)) segments.push({...item, start, end:time, automatic:false});
       start = time;
     }
+    if (isStart(next)) return segments;
     if (today.length && next) {
       segments.push({...next.item, start, end, closesNextDay:true, automatic:false});
-    } else if (ymd >= AUTO_SLEEP_FROM && end <= asOf) {
+    } else if (ymd >= AUTO_SLEEP_FROM && end <= asOf && !isStart(today.at(-1)?.item) &&
+        (today.length || !(end<=Date.parse(root.auth?.currentUser?.metadata?.creationTime)))) {
       // Only a completed day can have an unrecorded tail, possibly a whole day.
       segments.push({activity:'Sleep', tag:'Sleep', start, end, automatic:true});
     }
@@ -192,7 +202,7 @@
       const midnight = new Date(day + 'T00:00:00').getTime();
       const linked = previous && (previous.day === day || previous.day === shiftDate(day,-1));
       const start = linked ? previous.end : midnight;
-      if (end <= start) continue;
+      if (end <= start || isStart(item)) continue;
       const parts = [];
       if (start < midnight) parts.push({day:previous.day, start, end:midnight});
       if (end > midnight) parts.push({day, start:Math.max(midnight,start), end});
@@ -281,7 +291,10 @@
       else if (tag === 'Entertainment') entertainment += minutes;
       else neutral += minutes;
     }
-    const avail = Math.max(0, dayMinutes - non);
+    const first=items.filter(item=>item.timestamp?.startsWith(ymd) && validTimestamp(item.timestamp))
+      .sort((a,b)=>a.timestamp.localeCompare(b.timestamp))[0];
+    const skipped=isStart(first)?(Date.parse(first.timestamp)-start.getTime())/60000:0;
+    const avail = Math.max(0, dayMinutes - skipped - non);
     const tolerated = Math.min(entertainment, Math.round(avail * 0.2));
     neutral += tolerated;
     bad += entertainment - tolerated;
@@ -318,6 +331,6 @@
     if (input.local?.extraNon) local.extraNon = extraNon(input.local.extraNon);
     return {documents: result, local};
   }
-  root.TimeData = {CATEGORIES, COLLECTIONS, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, timeRemaining, daySegments, activitySessions, sessionRows, summarizeDay, backup};
+  root.TimeData = {CATEGORIES, COLLECTIONS, START_ID, trackingStart, isStart, safeKey, validDate, validTimestamp, localTimestamp, activity, settings, note, extraNon, shiftDate, timeRemaining, daySegments, activitySessions, sessionRows, summarizeDay, backup};
   if (typeof module !== 'undefined') module.exports = root.TimeData;
 })(typeof window !== 'undefined' ? window : globalThis);

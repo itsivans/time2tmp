@@ -104,6 +104,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
           if (auth.currentUser?.uid !== uid) return;
 
           snap.forEach(doc => {
+            if (TimeData.isStart({...doc.data(),id:doc.id})) return;
             const activity = (doc.data().activity || '').trim();
             if (activity) {
               activityCounts.set(activity, (activityCounts.get(activity) || 0) + 1);
@@ -254,7 +255,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       chip.classList.add('added');
 
       const result = await safeFirebaseCall(
-        async () => await db.collection(`users/${user.uid}/activities`).add(record),
+        () => Guide.save(user.uid,record),
         'Errore nel salvataggio'
       );
 
@@ -282,6 +283,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
     /* ===== Auth State ===== */
     let firstAuthEventHandled = false;
     auth.onAuthStateChanged(async user => {
+      if (auth.currentUser?.uid !== user?.uid) return;
+      Guide.stop();
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
       HomeDay.stop();
@@ -308,6 +311,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         appBox.classList.remove('hidden');
         statuschip.classList.add('show');
         updateWho(user);
+        Guide.attach(user.uid);
 
         const dt = $('#dateTime');
 
@@ -318,6 +322,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         // Show last record (local first, then from DB)
         setLast(loadLast(user.uid));
         HomeDay.start(user.uid, record => {
+          Guide.observe(user.uid,record);
           setLast(record);
           saveLast(record, user.uid);
           $('#firstSteps').hidden=!!record || UserStorage.get('guideDismissed',user.uid,false);
@@ -332,6 +337,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         await SettingsService.loadSettings(user.uid, refreshPreferences);
         if (auth.currentUser?.uid !== user.uid) return;
         refreshPreferences();
+        Guide.loaded(user.uid);
 
         // Migrate localStorage settings (one-time)
         const migrated = await SettingsService.migrateLocalStorageSettings(user.uid);
@@ -342,6 +348,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       } else {
         appBox.classList.add('hidden');
         authBox.classList.remove('hidden');
+        if(location.hash==='#prova-guida') Guide.openPreview();
         statuschip.classList.remove('show');
         setLast(null);
         $('#pass').value = '';
@@ -390,8 +397,9 @@ $('#trustedDevice').checked = UserStorage.trusted();
       showLoading('Registrazione in corso...');
       const result = await safeFirebaseCall(
         async () => {
-          await auth.createUserWithEmailAndPassword(email, pass);
-          await auth.currentUser.sendEmailVerification();
+          const {user}=await auth.createUserWithEmailAndPassword(email, pass);
+          Guide.requested(user.uid);
+          await user.sendEmailVerification();
           return true;
         },
         'Errore di registrazione'
@@ -468,11 +476,12 @@ $('#trustedDevice').checked = UserStorage.trusted();
       $('#addBtn').disabled = true;
       setMsg('Salvataggio in corso…');
       const result = await safeFirebaseCall(
-        async () => await db.collection(`users/${user.uid}/activities`).add(record),
+        () => Guide.save(user.uid,record),
         'Errore nel salvataggio'
       );
       if (auth.currentUser?.uid !== user.uid) return;
       $('#addBtn').disabled = false;
+      if (result===false) return setMsg('');
       if (!result) return setMsg('Salvataggio non riuscito. Riprova.');
       if ($('#activity').value.trim() === activity && $('#tag').value === tag && (!customTime || $('#dateTime').value === dateTime)) {
         customTime = false;
