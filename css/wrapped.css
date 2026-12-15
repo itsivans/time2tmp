@@ -1,0 +1,134 @@
+/* Statistics keeps a small archive link after the first viewing. */
+#wrappedEntry {
+  display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+  min-width:0;gap:4px 10px;margin-left:auto;
+}
+#wrappedEntry.w-feature {
+  padding:6px 9px 6px 6px;background:var(--honey);border:1px solid var(--gold-edge);border-radius:16px;
+}
+#wrappedEntry button {font-size:13px;color:var(--gold);padding:0 6px;cursor:pointer}
+#wrappedEntry button:hover {background:var(--quiet)}
+#wrappedEntry button span {color:inherit;font-weight:600;font-size:inherit}
+#wrappedEntry #wrappedOpen {text-align:left;justify-content:flex-start;gap:10px;padding-left:0;flex:1}
+#wrappedEntry #wrappedOpen span {font-weight:720;color:var(--type);font-size:15px;line-height:1.15}
+#wrappedEntry small {display:block;font-size:12px;color:var(--gold);margin-top:4px;font-weight:570}
+#wrappedEntry .w-thumb {display:grid;place-items:center;flex:none;width:46px;height:46px;background:#231b12;border-radius:11px;overflow:hidden}
+#wrappedEntry .w-thumb svg {width:50px;height:45px}
+#wrappedEntry #wrappedFocus {border:1px solid var(--gold-edge);padding:0 10px;border-radius:20px}
+#wrappedEntry.w-feature:has(#wrappedFocus:not([hidden])) #wrappedFocus {flex-basis:100%}
+
+body:has(#wrappedDialog[open]) {overflow:hidden}
+#wrappedDialog {
+  --shine:#ffcf61;--glow:#78460569;--sub:#c0bbc1;
+  background:radial-gradient(ellipse at 50% 32%,var(--glow),transparent 56%),#19181a;
+  color:#fff9f0;color-scheme:dark;box-shadow:0 24px 80px #0005;
+  width:min(430px,100%);max-width:100%;margin:auto;padding:0;
+  max-height:94vh;max-height:94dvh;border:1px solid #ffffff20;border-radius:26px;
+  overflow:auto;overscroll-behavior:contain;inset:0;text-align:left;touch-action:pan-y pinch-zoom;
+}
+#wrappedDialog::backdrop {background:#100f14ad;backdrop-filter:blur(4px)}
+#wrappedDialog[data-page="1"] {--shine:#81e7c2;--glow:#07574655}
+#wrappedDialog[data-page="2"] {--shine:#d2baff;--glow:#55328860}
+#wrappedDialog .w-sheet {
+  display:flex;flex-direction:column;gap:12px;padding:20px 23px 23px;
+  min-height:min(700px,91vh);min-height:min(700px,91dvh)
+}
+#wrappedDialog .w-progress {display:flex;gap:5px}
+#wrappedDialog .w-progress i {height:3px;background:#ffffff30;flex:1;border-radius:4px}
+#wrappedDialog .w-progress .w-done {background:var(--shine)}
+#wrappedDialog .w-bar,#wrappedDialog .w-bottom {display:flex;gap:8px;align-items:center;flex:none}
+#wrappedDialog .w-bar {margin:-6px -9px 0 0}
+#wrappedDialog button {cursor:pointer;color:inherit;min-height:44px;font-weight:640}
+#wrappedDialog :focus-visible {outline:2px solid currentColor;outline-offset:3px}
+#wrappedDialog .w-bar button,#wrappedBack {flex:none;width:44px}
+#wrappedLibrary {margin-left:-10px}
+#wrappedDialog .w-bar h2 {font-size:18px;white-space:nowrap;letter-spacing:-.055em;font-weight:780}
+#wrappedDialog em {color:var(--shine);font:italic 1.15em/1 Georgia,serif;letter-spacing:-.04em}
+#wrappedMonth {margin-left:auto;font-size:12px;text-align:right;color:#ede7e3;text-transform:capitalize}
+#wrappedBody {display:flex;flex:1;flex-direction:column;justify-content:center;gap:18px;overflow-wrap:anywhere;min-width:0}
+#wrappedBody .w-kicker,#wrappedBody .w-orbit span {
+  text-transform:uppercase;letter-spacing:.13em;font-weight:750;color:var(--shine);font-size:11px
+}
+#wrappedBody h3 {font-size:clamp(28px,8.2vw,36px);line-height:1.1;letter-spacing:-.045em;font-weight:735;text-wrap:balance}
+#wrappedBody p {color:#e6e2de;font-size:15px;line-height:1.5;text-wrap:pretty}
+#wrappedBody p b {color:#fff9f0}
+#wrappedBody .w-note,#wrappedBody small {color:var(--sub);font-size:12px;line-height:1.5;font-weight:450}
+#wrappedBody .w-cover {text-align:center;display:grid;justify-items:center;gap:13px}
+#wrappedBody .w-orbit {
+  display:grid;place-items:center;width:100%;position:relative;
+  height:clamp(172px,34dvh,278px);isolation:isolate
+}
+.w-orbit svg,.w-clock svg {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.w-orbit div {display:grid;justify-items:center;gap:5px}
+#wrappedBody .w-orbit strong {font-size:clamp(51px,12dvh,96px);letter-spacing:-.06em;line-height:.96;font-weight:750}
+#wrappedBody .w-orbit span {letter-spacing:.06em}
+.w-orbit::after,.w-orbit::before {content:"✦";position:absolute;color:#ffdd7d;top:66%;right:7%;font-size:22px}
+.w-orbit::before {top:14%;left:13%;right:auto;font-size:16px}
+#wrappedBody .w-track {display:block;border-radius:5px;background:#ffffff15;height:10px;overflow:hidden}
+.w-track i {display:block;background:var(--shine);height:100%;border-radius:inherit}
+.w-period {display:grid;grid-template-columns:46px 1fr 68px;gap:6px;font-size:13px;align-items:center;margin-top:8px}
+.w-period:first-of-type .w-track i {background:#fff7}
+.w-period b,.w-rank b {text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.w-rank {display:grid;grid-template-columns:1fr auto;gap:6px}
+.w-rank .w-track {grid-column:1/-1}
+.w-watch {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.w-dial {display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.w-dial span {font-size:12px;color:#ded6ef}
+.w-dial strong {font-size:19px}
+.w-clock {position:relative;isolation:isolate;display:grid;place-items:center;width:min(100%,150px);aspect-ratio:1;font-size:clamp(20px,6.4vw,27px);letter-spacing:-.03em}
+.w-chart {height:140px;display:flex;align-items:end;gap:4px;border-bottom:1px solid #ffffff30}
+.w-chart i {flex:1;max-width:18px;background:var(--shine);border-radius:4px 4px 0 0}
+.w-axis {display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:-10px}
+#wrappedDialog .w-choices {display:grid;gap:10px}
+#wrappedDialog .w-choices button,#wrappedDialog .w-row {
+  text-align:left;justify-content:space-between;padding:12px 14px;border:1px solid #ffffff26;
+  background:#ffffff06;font-size:16px;border-radius:14px;gap:8px;line-height:1.35
+}
+#wrappedDialog .w-choices [aria-pressed=true] {border-color:var(--shine);background:#ffcf6114}
+.w-choices small {display:block;margin-top:4px}
+.w-choices i {flex:none;width:18px;height:18px;border-radius:50%;border:1px solid #ffffff66}
+.w-choices [aria-pressed=true] i {background:var(--shine);box-shadow:inset 0 0 0 3px #302b22;border-color:var(--shine)}
+#wrappedBody .w-list {display:grid;gap:8px}
+#wrappedBody .w-row span::first-letter {text-transform:uppercase}
+#wrappedBody .w-row small,#wrappedBody a {color:var(--shine)}
+#wrappedBody .w-more {font-size:13px;color:var(--sub)}
+#wrappedBody .w-more a {display:inline-flex;min-height:44px}
+#wrappedDialog .w-action,#wrappedDialog #wrappedNext {
+  background:var(--shine);color:#191713;font-size:14px;border-radius:15px;
+  padding:10px 16px;min-height:48px;font-weight:725;line-height:1.25
+}
+#wrappedDialog #wrappedNext {flex:1}
+#wrappedDialog #wrappedBack {font-size:27px;background:#ffffff10;border-radius:14px}
+#wrappedStep {font-size:12px;margin-left:6px}
+#wrappedDialog button:hover {filter:brightness(1.12)}
+#wrappedDialog .w-bar button:hover,#wrappedDialog .w-row:hover {background:#ffffff12}
+
+@media(max-width:1050px) and (min-width:861px) {
+  .sessions .t-title:has(#wrappedEntry.w-feature) {flex-wrap:wrap}
+  #wrappedEntry.w-feature {order:3;flex-basis:100%}
+}
+@media(max-width:860px) {
+  #wrappedEntry {margin:0;justify-content:space-between}
+  #wrappedEntry:not(.w-feature) {margin-block:-10px;justify-content:flex-end}
+}
+@media(max-width:540px) {
+  #wrappedDialog {width:100%;max-height:100vh;max-height:100dvh;border:0;border-radius:0}
+  #wrappedDialog .w-sheet {
+    min-height:100vh;min-height:100dvh;
+    padding:max(17px,env(safe-area-inset-top)) 20px max(21px,env(safe-area-inset-bottom))
+  }
+}
+@media(max-width:365px),(max-height:660px) {
+  #wrappedDialog .w-sheet {padding-inline:15px;gap:9px}
+  #wrappedDialog .w-bar {gap:3px}
+  #wrappedBody {gap:12px}
+  #wrappedBody p {font-size:14px}
+  #wrappedDialog #wrappedNext {padding-inline:8px}
+  #wrappedEntry {gap:3px}
+  #wrappedEntry button {padding:0 3px;font-size:12px}
+  #wrappedEntry #wrappedOpen {gap:6px}
+  #wrappedEntry #wrappedOpen span {font-size:14px}
+  #wrappedEntry .w-thumb {width:36px;height:38px}
+  #wrappedEntry.w-feature #wrappedArchive svg {display:none}
+  #wrappedEntry small {font-size:11px}
+}

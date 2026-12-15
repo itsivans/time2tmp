@@ -31,6 +31,8 @@ a:hover { text-decoration:underline; }
 #authBox,dialog { width:min(100%,440px); margin:6vh auto; }
 #authBox input:not([type=checkbox]) { flex:1 1 100%; }
 #authBox h3 { margin-top:0; }
+.privacy-info { margin:0 0 16px; font-size:14px; }
+.privacy-info summary { color:var(--ink); cursor:pointer; padding:6px 0; font-weight:600; }
 #authBox label,#authBox p,.hint,#lastRecord,#msg,#dayEmpty,#editError { font-size:14px; line-height:1.45; color:var(--muted); }
 #msg,#lastRecord { text-align:center; overflow-wrap:anywhere; }
 #lastRecord { margin-top:12px; font-size:12px; }
@@ -89,8 +91,8 @@ input[type=datetime-local],input[type=time] { appearance:none; min-height:46px; 
 #timeline li { display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:6px }
 #timeline .edit-record { width:40px;min-height:44px }
 #toggleManual {display:none;width:100%;margin-top:10px;min-height:46px}
-.report { border-top:1px solid var(--line); padding-top:16px; }
-.report span { font-size:20px; }
+.report { border-top:1px solid var(--line); padding-top:4px; flex-wrap:wrap; gap:0 10px; }
+.report a { display:inline-flex; min-height:44px; }
 dialog { width:min(440px,94vw); margin:auto; }
 dialog::backdrop { background:#14141e66; }
 dialog label { display:block; font-size:14px; margin-top:10px; }

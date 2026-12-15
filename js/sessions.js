@@ -12,7 +12,7 @@ const SessionView = (() => {
   ]);
   const tagIcon = tag => icons.get(String(tag).toLowerCase()) || 'tag';
   const color = tag => 'var(--time-'+SettingsService.getTagCategory(tag)+')';
-  const label = tag => tag==='Sleep'?'Sonno':escapeHtml(tag);
+  const label = tag => tag==='Sleep' && !tags.includes('Sonno')?'Sonno':escapeHtml(tag);
   const icon = (name,extra='') => `<svg aria-hidden="true" class="t-icon ${extra}" viewBox="0 0 24 24"><use href="${panel?'../':''}assets/icons/sessions.svg#${name}"></use></svg>`;
   const token = tag => `<span class="t-token" style="--color:${color(tag)}">${icon(tagIcon(tag))}</span>`;
   const arrow = () => icon('chevron-right','t-forward');
@@ -127,14 +127,15 @@ const SessionView = (() => {
   function update(items,from,to,auto,offline) {
     first=from; last=to; automatic=auto; cacheOnly=offline;
     sessions=TimeData.activitySessions(items).filter(s=>s.day>=first && s.parts[0].day<=last);
-    const available=new Set(sessions.map(s=>s.tag));
+    const recorded=new Set(sessions.map(s=>s.tag));
+    const available=new Set(recorded);
     if(automatic.length) available.add(sleepTag);
     const ordered=[sleepTag,'Gaming','Trading'].filter(t=>available.has(t));
     tags=[...new Set([...ordered,...available])];
     const linked=sessions.find(s=>s.end===pendingEnd);
     if(linked) {tag=linked.tag; selected=linked.end; daily=false;}
     pendingEnd=null;
-    if(!tags.includes(tag)) tag=tags[0] || sleepTag;
+    if(!tags.includes(tag)) tag=tags.find(t=>recorded.has(t)) || sleepTag;
     if(!sessions.length && automatic.length) daily=true;
     limit=14;
     clearDialog();

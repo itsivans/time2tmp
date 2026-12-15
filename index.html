@@ -27,7 +27,7 @@
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=123">
 
-  <link rel="stylesheet" href="css/home.css?v=123">
+  <link rel="stylesheet" href="css/home.css?v=124">
   <link rel="stylesheet" href="css/sessions.css?v=123">
 </head>
 <body class="preauth">
@@ -67,6 +67,11 @@
     <!-- LOGIN -->
     <div id="authBox" class="card hidden">
       <h3>🔐 Accedi</h3>
+      <details class="privacy-info">
+        <summary>Dove vengono salvati i miei dati?</summary>
+        <p>Time salva attività, note e preferenze nel tuo account su Google Firebase. Gli altri utenti non possono consultarle. Chi amministra il progetto con permessi di lettura può accedervi. La cifratura end-to-end non è attiva.</p>
+        <p>Wrapped si calcola sul dispositivo. Durante il test puoi usare nomi generici per le attività ed evitare note sensibili.</p>
+      </details>
       <div class="row">
         <input id="email" type="email" placeholder="Email" autocomplete="email" inputmode="email">
         <input id="pass" type="password" placeholder="Password" autocomplete="current-password">
@@ -140,7 +145,10 @@
           </details>
           <p id="dayEmpty">Caricamento…</p>
           <ol id="timeline"></ol>
-          <a class="report" href="pages/statistics.html#sessioni">Vedi le sessioni <span aria-hidden="true">→</span></a>
+          <nav class="report" aria-label="Riepiloghi">
+            <a href="pages/statistics.html#sessioni">Vedi le sessioni</a>
+            <a href="pages/statistics.html#wrapped">Archivio Wrapped</a>
+          </nav>
         </section>
       </div>
     </main>
@@ -160,8 +168,8 @@
   <div id="toast" role="status"></div>
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
-  <script src="js/sessions.js?v=123"></script>
+  <script src="js/sessions.js?v=124"></script>
   <script src="js/pages/home-day.js?v=123"></script>
-  <script src="js/pages/home.js?v=123"></script>
+  <script src="js/pages/home.js?v=124"></script>
 </body>
 </html>

@@ -372,7 +372,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
       if (result) {
         $('#pass').value = '';
-        if ($('#trustedDevice').checked !== UserStorage.trustedAtStartup) location.reload();
+        if (/^#wrapped(?:\/\d{4}-\d{2})?$/.test(location.hash)) location.replace('pages/statistics.html'+location.hash);
+        else if ($('#trustedDevice').checked !== UserStorage.trustedAtStartup) location.reload();
         else setMsg('Accesso eseguito.');
       }
     };

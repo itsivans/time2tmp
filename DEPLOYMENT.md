@@ -29,6 +29,13 @@ Il sito attuale su GitHub Pages viene pubblicato da `main` nella radice di
 Non aggiungere `.nojekyll` a questo ramo. Controllare dopo il deploy sia il
 commit pubblicato sia che prototipi e archivi restituiscano 404.
 Per un hosting diverso usare soltanto il contenuto di `dist/`.
+
+La versione 1.2.4 aggiunge Time Wrapped sul client. Si pubblica tramite
+GitHub Pages senza migrazioni, deploy di regole, indici o modifiche ai template.
+Verificare il collegamento dalla Home e il rientro dopo il login. Il test
+`tests/wrapped-flow.js` usa solo account simulati e controlla anche il cambio
+di utente durante una lettura e l’assenza di modifiche al database simulato.
+
 La versione 1.2.3 salva `bedtime` nelle preferenze personali. Prima di
 pubblicarla, verificare e distribuire le regole Firestore che consentono il
 campo facoltativo in formato HH:mm o null. Provare il salvataggio, la lettura

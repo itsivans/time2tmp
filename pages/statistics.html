@@ -177,6 +177,7 @@
   .ngx .chip button { margin-left:6px; border:none; background:transparent; color:inherit; cursor:pointer; }
 </style>
 <link rel="stylesheet" href="../css/sessions.css?v=123">
+<link rel="stylesheet" href="../css/wrapped.css?v=124">
 </head>
 <body>
 <div class="sessions stats-shell" id="sessioni">
@@ -199,6 +200,17 @@
             <span id="sessionDates">Periodo</span>
           </button>
         </h1>
+        <div id="wrappedEntry" hidden>
+          <button type="button" id="wrappedOpen" aria-haspopup="dialog" hidden>
+            <span class="w-thumb" aria-hidden="true"></span>
+            <span>Time Wrapped<small></small></span>
+          </button>
+          <button type="button" id="wrappedArchive" aria-haspopup="dialog">
+            <svg aria-hidden="true" class="t-icon"><use href="../assets/icons/sessions.svg#layers"></use></svg>
+            <span>Archivio Wrapped</span>
+          </button>
+          <button type="button" id="wrappedFocus" aria-haspopup="dialog" hidden></button>
+        </div>
         <div class="t-tabs" role="group" aria-label="Raggruppa per">
           <button id="sessionDays" data-action="days" aria-pressed="false"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#calendar-days"></use></svg>Giorni</button>
           <button id="sessionFull" data-action="sessions" aria-pressed="true"><svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#layers"></use></svg>Sessioni</button>
@@ -217,6 +229,27 @@
       <div id="sessionResults" aria-live="polite">Caricamento…</div>
     </section>
     <dialog id="sessionDialog" class="t-box t-modal" aria-label="Dettaglio"></dialog>
+    <dialog id="wrappedDialog" aria-labelledby="wrappedTitle">
+      <div class="w-sheet">
+        <div class="w-progress" aria-hidden="true" hidden><i></i><i></i><i></i><i></i></div>
+        <div class="w-bar">
+          <button type="button" id="wrappedLibrary" aria-label="Archivio Wrapped">
+            <svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#layers"></use></svg>
+          </button>
+          <h2 id="wrappedTitle">time <em>Wrapped</em></h2>
+          <span id="wrappedMonth"></span>
+          <button type="button" id="wrappedClose" aria-label="Chiudi Wrapped" autofocus>
+            <svg class="t-icon" aria-hidden="true"><use href="../assets/icons/sessions.svg#x"></use></svg>
+          </button>
+        </div>
+        <div id="wrappedBody" aria-live="polite"></div>
+        <div class="w-bottom" hidden>
+          <button type="button" id="wrappedBack" aria-label="Storia precedente">‹</button>
+          <button type="button" id="wrappedNext"></button>
+          <span id="wrappedStep"></span>
+        </div>
+      </div>
+    </dialog>
   </div>
 </div>
 
@@ -231,7 +264,7 @@
       <span id="openGear" class="gear" title="Gestione categorie">⚙︎</span>
     </div>
     <div id="gearPanel" class="panel" aria-hidden="true">
-      <div class="muted" style="margin-bottom:6px">Mappa un tag alla sua categoria (salvato solo su questo dispositivo).</div>
+      <div class="muted" style="margin-bottom:6px">Associa un tag alla sua categoria. La scelta si sincronizza con il tuo account.</div>
       <div class="row">
         <input id="tagName" placeholder="Tag (es. Nut)" />
         <select id="tagCat">
@@ -391,7 +424,9 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/sessions.js?v=123"></script>
-<script src="../js/pages/statistics.js?v=122"></script>
+<script src="../js/sessions.js?v=124"></script>
+<script src="../js/wrapped.js?v=124"></script>
+<script src="../js/pages/wrapped.js?v=124"></script>
+<script src="../js/pages/statistics.js?v=124"></script>
 </body>
 </html>

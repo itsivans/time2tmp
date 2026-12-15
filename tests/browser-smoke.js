@@ -272,7 +272,8 @@ const server = http.createServer((request,response) => {
     await context.close();
     await require('./session-flow.js')(browser,base);
     await require('./preferences-flow.js')(browser,base);
+    await require('./wrapped-flow.js')(browser,base);
     assert.deepEqual(failures,[]);
-    console.log(JSON.stringify({browser:browser.version(),checks,sessionFlow:'passed',preferencesFlow:'passed',backend:'local fixtures only',errors:failures},null,2));
+    console.log(JSON.stringify({browser:browser.version(),checks,sessionFlow:'passed',preferencesFlow:'passed',wrappedFlow:'passed',backend:'local fixtures only',errors:failures},null,2));
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error.stack);server.close();process.exitCode=1;});

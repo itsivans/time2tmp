@@ -66,7 +66,7 @@ function destroyChart(ch){ if(ch) ch.destroy(); }
 async function renderDay(uid, ymd){
   if (!TimeData.validDate(ymd)) return;
   const {items, asOf}=await loadActivityWindow(col(uid), ymd, addDaysYMD(ymd,1));
-  if (uid !== currentUid || $('#dayPick').value !== ymd) return;
+  if (!signedIn(uid) || $('#dayPick').value !== ymd) return;
   const totals = daySummary(items, ymd, uid, asOf);
   const sleep = totals.perTag.Sleep || 0;
   $('#daySleep').textContent = sleep ? 'Sleep · ' + fmtHM(sleep) +
@@ -214,6 +214,8 @@ function toLocalDate(iso){
 function toLocalTime(iso){ return iso? iso.slice(11,16):''; }
 
 let currentUid=null;
+let accountVersion=0,recordRequest=0;
+const signedIn=uid=>!!uid && uid===currentUid && auth.currentUser?.uid===uid;
 
 /* Segmented modes */
 let recMode='today';     // today|yesterday|last5|last20|range
@@ -268,13 +270,20 @@ function qRange(uid, startYmd, endYmd){
 }
 
 /* Render modes */
-function cleanupRealtime(){ if(recUnsub){ recUnsub(); recUnsub=null; } }
+function cleanupRealtime(){ recordRequest++; if(recUnsub){ recUnsub(); recUnsub=null; } }
+function beginRecords(){
+  cleanupRealtime();
+  const ticket=recordRequest, uid=currentUid;
+  return ()=>ticket===recordRequest && signedIn(uid);
+}
 
 function showToday(){
-  cleanupRealtime();
+  const valid=beginRecords();
+  if(!valid()) return;
   setTableLoading();
   const q=qToday(currentUid);
   recUnsub=q.onSnapshot(snap=>{
+    if(!valid()) return;
     const body=$('#recTbody'); body.innerHTML='';
     let count=0;
     snap.forEach(doc=>{ const d=doc.data(); count++; body.insertAdjacentHTML('beforeend', rowHTML({...d, id:doc.id})); });
@@ -284,9 +293,11 @@ function showToday(){
   });
 }
 async function showYesterday(){
-  cleanupRealtime();
+  const valid=beginRecords();
+  if(!valid()) return;
   setTableLoading();
   const snap=await qYesterday(currentUid).get();
+  if(!valid()) return;
   const body=$('#recTbody'); body.innerHTML='';
   let count=0; snap.forEach(doc=>{ body.insertAdjacentHTML('beforeend', rowHTML({...doc.data(), id:doc.id})); count++; });
   if(!count) setTableEmpty();
@@ -294,9 +305,11 @@ async function showYesterday(){
   recHasMore=false; $('#loadMore').disabled=true;
 }
 async function showLastN(n){
-  cleanupRealtime();
+  const valid=beginRecords();
+  if(!valid()) return;
   setTableLoading();
   const snap=await qLastN(currentUid,n).get();
+  if(!valid()) return;
   const body=$('#recTbody'); body.innerHTML='';
   let count=0; snap.forEach(doc=>{ body.insertAdjacentHTML('beforeend', rowHTML({...doc.data(), id:doc.id})); count++; });
   if(!count) setTableEmpty();
@@ -304,7 +317,8 @@ async function showLastN(n){
   recHasMore=false; $('#loadMore').disabled=true;
 }
 async function showRange(firstLoad=true){
-  cleanupRealtime();
+  const valid=beginRecords();
+  if(!valid()) return;
   const start=$('#recStart').value || todayYMD();
   const end=$('#recEnd').value || $('#recStart').value || todayYMD();
   recRange={start,end};
@@ -312,6 +326,7 @@ async function showRange(firstLoad=true){
   let q=qRange(currentUid,start,end).limit(firstLoad?PAGE_FIRST:PAGE_NEXT);
   if(recLastDoc) q=q.startAfter(recLastDoc);
   const snap=await q.get();
+  if(!valid()) return;
   if(firstLoad){
     const body=$('#recTbody'); body.innerHTML='';
     if(snap.empty){ setTableEmpty(); $('#recCount').textContent='(0)'; recHasMore=false; $('#loadMore').disabled=true; return; }
@@ -348,12 +363,16 @@ function bindTableActions(){
   $('#recTbody').addEventListener('click', async (e)=>{
     const btn=e.target.closest('button'); if(!btn) return;
     const tr=e.target.closest('tr'); const id=tr?.dataset?.id;
-    if(!id) return;
+    const uid=currentUid;
+    if(!id || !signedIn(uid)) return;
     if(btn.classList.contains('edit')){
       openEdit(id);
     }else if(btn.classList.contains('del')){
       if(!confirm('Eliminare definitivamente questo record?')) return;
-      try{ await col(currentUid).doc(id).delete(); tr.remove(); if(!document.querySelector('#recTbody tr')) setTableEmpty();
+      try{
+        await col(uid).doc(id).delete();
+        if(!signedIn(uid)) return;
+        tr.remove(); if(!document.querySelector('#recTbody tr')) setTableEmpty();
         void renderAll();
         const cur = parseInt(($('#recCount').textContent.match(/\d+/)||[0])[0],10)||1;
         $('#recCount').textContent = `(${Math.max(0,cur-1)}${recHasMore?'+':''})`;
@@ -374,9 +393,12 @@ function fillTagSuggestions(extraSet){
 }
 
 async function openEdit(id){
+  const uid=currentUid;
+  if(!signedIn(uid)) return;
   currentEditId=id;
   try{
-    const snap=await col(currentUid).doc(id).get();
+    const snap=await col(uid).doc(id).get();
+    if(!signedIn(uid) || currentEditId!==id) return;
     if(!snap.exists) return alert('Documento non trovato.');
     const d=snap.data();
     $('#editActivity').value = d.activity||'';
@@ -401,8 +423,9 @@ async function saveEdit(){
     const uid = currentUid;
     const ref = col(uid).doc(id);
     const existing = await ref.get();
-    if (uid !== currentUid || auth.currentUser?.uid !== uid) throw new Error('Sessione cambiata');
+    if(!signedIn(uid) || currentEditId!==id) return;
     await ref.set(TimeData.activity({...existing.data(), activity, tag, timestamp: ts}));
+    if(!signedIn(uid) || currentEditId!==id) return;
     closeEdit();
     void renderAll();
     // aggiorna DOM (se la riga è presente)
@@ -417,12 +440,14 @@ async function saveEdit(){
   }catch(e){ alert('Errore salvataggio: '+e.message); }
 }
 async function deleteFromOverlay(){
-  if(!currentEditId) return;
+  const uid=currentUid;
+  if(!currentEditId || !signedIn(uid)) return;
   if(!confirm('Eliminare definitivamente questo record?')) return;
   try{
     const id = currentEditId;
-    await col(currentUid).doc(id).delete();
-    const tr=document.querySelector(`tr[data-id="${currentEditId}"]`);
+    await col(uid).doc(id).delete();
+    if(!signedIn(uid) || currentEditId!==id) return;
+    const tr=document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
     if(tr) tr.remove();
     if(!document.querySelector('#recTbody tr')) setTableEmpty();
     closeEdit();
@@ -432,13 +457,17 @@ async function deleteFromOverlay(){
 
 /* ===== Tag cloud (mapping helper) ===== */
 async function buildTagCloud(uid){
+  if(!signedIn(uid)) return;
   const cloudEl=$('#tagCloud'); cloudEl.innerHTML=`<span class="pill muted">Scansione…</span>`;
   const customMap = getCustomMap();
   const seen=new Set(DEFAULT_TAGS);
   try{
     const snap=await col(uid).orderBy('timestamp','desc').limit(500).get();
+    if(!signedIn(uid)) return;
+    WrappedView.discover(snap);
     snap.forEach(doc=>{ const value=doc.data().tag; const t=typeof value==='string'?value.trim():''; if(t) seen.add(t); });
   }catch(e){ console.warn('Tag cloud read error', e.message); }
+  if(!signedIn(uid)) return;
   const tags=Array.from(seen).sort((a,b)=>a.localeCompare(b));
   cloudEl.innerHTML=''; if(!tags.length){ cloudEl.innerHTML=`<span class="pill muted">Nessun tag</span>`; return; }
   tags.forEach(tag=>{
@@ -477,6 +506,28 @@ function dayProgress(ymd){
   progTimer = setInterval(tick, 60*1000);
 }
 
+function clearAccount(){
+  currentUid=null;
+  periodRequest++;
+  cleanupRealtime();
+  recLastDoc=null;recHasMore=false;
+  WrappedView.reset();
+  SessionView.reset();
+  SettingsService.cleanupSettings();
+  closeEdit();
+  destroyChart(dailyDonut); destroyChart(perTrend);
+  dailyDonut=perTrend=null;
+  for(const id of ['userLabel','recCount','recTbody','dailyRank','perRank','ngxList','mapList','tagCloud',
+      'tagSuggestions','daySleep','periodSleep','d_avail','d_remaining','d_focus']){
+    document.getElementById(id).replaceChildren();
+  }
+  for(const id of ['editActivity','editTag','editDateTime','tagName','recSearch','ngxLabel','ngxFrom','ngxTo']){
+    document.getElementById(id).value='';
+  }
+  for(const id of ['d_bar_good','d_bar_neut','d_bar_wast']) document.getElementById(id).style.width='0%';
+}
+window.addEventListener('pageshow',e=>{ if(e.persisted){clearAccount(); location.reload();} });
+
 /* ===== Boot ===== */
 document.addEventListener('DOMContentLoaded', ()=>{
   const t=todayYMD(); $('#dayPick').value=t; $('#perEnd').value=t; $('#recStart').value=t; $('#recEnd').value=t;
@@ -485,37 +536,45 @@ document.addEventListener('DOMContentLoaded', ()=>{
   initNetworkDetection();
 
   auth.onAuthStateChanged(async u=>{
-    await window.firebaseReady;
     if(auth.currentUser?.uid !== u?.uid) return;
-    cleanupRealtime();
-    SessionView.reset();
-    SettingsService.cleanupSettings();
-    if(!u){ currentUid=null; location.href='../index.html'; return; }
+    const version=++accountVersion;
+    clearAccount();
+    await window.firebaseReady;
+    if(version!==accountVersion || auth.currentUser?.uid !== u?.uid) return;
+    if(!u){
+      const destination=/^#wrapped(?:\/\d{4}-\d{2})?$/.test(location.hash)?location.hash:'';
+      location.replace('../index.html'+destination);
+      return;
+    }
     currentUid=u.uid; $('#userLabel').textContent=u.email||u.uid;
+    WrappedView.start(u.uid);
 
     // Load user settings first (for tag categories)
     await SettingsService.loadSettings(u.uid, () => {
+      if(version!==accountVersion || !signedIn(u.uid)) return;
       // Re-render when settings change (real-time sync)
       renderAll();
       renderMapList();
-      buildTagCloud(currentUid);
+      if($('#gearPanel').classList.contains('show')) buildTagCloud(u.uid);
     });
-    if(auth.currentUser?.uid !== u.uid) return;
+    if(version!==accountVersion || !signedIn(u.uid)) return;
 
+    renderMapList();
+    buildTagCloud(u.uid);
     await renderAll();
-    buildTagCloud(currentUid);
+    if(version!==accountVersion || !signedIn(u.uid)) return;
     setActiveSeg('today'); showToday(); // default
+  });
 
-    // segmented handlers
-    document.querySelectorAll('.segbtn').forEach(b=>{
-      b.addEventListener('click', ()=>{
-        setActiveSeg(b.dataset.mode);
-        if(recMode==='today') showToday();
-        else if(recMode==='yesterday') showYesterday();
-        else if(recMode==='last5') showLastN(5);
-        else if(recMode==='last20') showLastN(20);
-        else if(recMode==='range') showRange(true);
-      });
+  document.querySelectorAll('.segbtn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      if(!signedIn(currentUid)) return;
+      setActiveSeg(b.dataset.mode);
+      if(recMode==='today') showToday();
+      else if(recMode==='yesterday') showYesterday();
+      else if(recMode==='last5') showLastN(5);
+      else if(recMode==='last20') showLastN(20);
+      else if(recMode==='range') showRange(true);
     });
   });
 

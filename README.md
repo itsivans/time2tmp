@@ -91,6 +91,35 @@ tag e alternare Giorni e Sessioni. La data in alto apre il selettore del periodo
   Le sessioni usano gli orari delle attività registrate. Nessuna sessione viene
   scritta su Firestore.
 
+## Time Wrapped
+
+In Statistiche la scheda propone il mese concluso più recente con eventi, oppure
+un’anteprima del mese in corso per chi inizia. Dopo la prima lettura del mese
+rimane Archivio Wrapped, raggiungibile anche dalla Home sotto La tua giornata.
+Il link `pages/statistics.html#wrapped/AAAA-MM` indica solo il mese. Ogni
+visitatore vede esclusivamente il riepilogo del proprio account.
+
+- Il browser calcola le quattro schermate quando si apre il mese. Le correzioni
+  compaiono alla successiva apertura. Serve una lettura online completa.
+- Il conteggio degli eventi segue la data locale di chiusura. Le durate richiedono
+  due eventi reali nello stesso giorno o in giorni consecutivi e sono divise a
+  mezzanotte. Sono esclusi Sleep automatico e gli intervalli extra locali.
+- Il confronto richiede eventi ogni giorno, almeno tre giorni per periodo e
+  almeno il 75% del tempo coperto in ciascun periodo. La nuova attività deve
+  comparire in almeno tre giorni e nel 60% dei giorni del secondo periodo.
+  In alternativa si vedono i tag con più tempo registrato.
+- La stima del sonno considera il primo risveglio prima delle 14, esclude
+  i pisolini riconoscibili e confronta le mediane di gruppi di almeno tre
+  giorni ciascuno. Con pochi dati si vede il ritmo delle registrazioni.
+- Il focus facoltativo parte dalla data della scelta e dura sette giorni
+  di calendario. Scelta e mesi già visti restano separati per utente, nella
+  scheda o sul dispositivo personale, fino al logout. L’archivio si ricostruisce
+  dalle attività e rimane accessibile anche dopo un nuovo accesso.
+
+Il riepilogo non crea documenti su Firebase. Le attività di origine sono
+sincronizzate con Firestore e possono essere lette da amministratori con
+permessi sufficienti. Time non offre ancora la cifratura end-to-end.
+
 ## Dati locali e dispositivi condivisi
 
 La persistenza su disco è disattivata per impostazione predefinita. La casella
