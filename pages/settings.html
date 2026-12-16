@@ -366,6 +366,30 @@
       <p id="bedtimeStatus" role="status"></p>
     </section>
 
+    <section class="card" id="notifiche" aria-label="Notifiche intelligenti">
+      <div class="nr-row nr-header">
+        <button id="nrFold" type="button" aria-controls="nrOptions" aria-expanded="false">
+          <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10a7 7 0 1 1 14 0c0 3 1 5 2 7H3c1-2 2-4 2-7Zm5 10a2.5 2.5 0 0 0 4 0"/></svg>
+          <span>Notifiche intelligenti<small id="nrSummary">Disattivate</small></span>
+        </button>
+        <label class="nr-switch"><input type="checkbox" role="switch" aria-label="Notifiche intelligenti" data-reminder="enabled"></label>
+      </div>
+      <div id="nrOptions" hidden>
+        <label class="nr-row"><span>Fine lavoro<small id="nrWork">Solo se manca OUT Ufficio</small></span>
+          <span class="nr-switch"><input type="checkbox" role="switch" data-reminder="work"></span></label>
+        <label class="nr-row"><span>Fine giornata<small id="nrEvening">30 minuti prima di dormire</small></span>
+          <span class="nr-switch"><input type="checkbox" role="switch" data-reminder="evening"></span></label>
+        <label class="nr-row"><span>Time Wrapped<small>Quando il mese è pronto</small></span>
+          <span class="nr-switch"><input type="checkbox" role="switch" data-reminder="month"></span></label>
+        <label class="nr-row"><span>Modalità discreta<small>Nascondi attività e orari negli avvisi</small></span>
+          <span class="nr-switch"><input type="checkbox" role="switch" data-reminder="private"></span></label>
+        <p id="nrInfo"></p>
+        <div class="nr-try"><select id="nrSample" aria-label="Esempio da provare"><option value="work">Fine lavoro</option><option value="evening">Fine giornata</option><option value="month">Wrapped</option></select>
+          <button type="button" id="nrTest">Invia prova</button></div>
+        <small id="nrStatus" role="status">La prova usa dati di esempio.</small>
+      </div>
+    </section>
+
     <!-- Tag Management -->
     <section class="card" id="tags">
       <h2>🏷️ Gestione tag</h2>
@@ -477,6 +501,9 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/pages/settings.js?v=123"></script>
+<link rel="stylesheet" href="../css/reminders.css?v=126">
+<script src="../js/reminder-engine.js?v=126"></script>
+<script src="../js/reminders.js?v=126"></script>
+<script src="../js/pages/settings.js?v=126"></script>
 </body>
 </html>

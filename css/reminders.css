@@ -1,0 +1,30 @@
+#notifiche,#timeReminder {--nr-ink:#77560a;--nr-sub:#69666c;--nr-line:#e2dfda;--nr-gold:#eac04e;--nr-paper:#fff;--nr-type:#211f22}
+[data-theme=dark] :is(#notifiche,#timeReminder) {--nr-ink:#f4c754;--nr-sub:#bcb7bf;--nr-line:#403d42;--nr-paper:#242326;--nr-type:#faf8f3}
+#notifiche {padding:3px 15px}
+#notifiche [hidden],#timeReminder[hidden] {display:none!important}
+#notifiche .nr-row,#notifiche #nrFold,#notifiche .nr-try {display:flex;align-items:center;gap:12px}
+#notifiche .nr-row {min-height:64px;justify-content:space-between;font-size:15px;font-weight:600;line-height:1.35}
+#notifiche .nr-row:not(.nr-header) {border-top:1px solid var(--nr-line);cursor:pointer;padding:9px 0 9px 29px}
+#notifiche #nrFold {flex:1;background:none;color:inherit;border:0;padding:10px 0;min-height:60px;font:inherit;font-weight:700;letter-spacing:-.02em;text-align:left;box-shadow:none;cursor:pointer}
+#nrFold svg {color:var(--nr-ink);flex:none}
+#nrFold:after {content:"";margin:0 6px 4px auto;flex:none;width:7px;height:7px;transform:rotate(45deg);border:solid var(--nr-sub);border-width:0 1.5px 1.5px 0}
+#nrFold[aria-expanded=true]:after {transform:rotate(225deg);margin-bottom:-2px}
+#notifiche small,#notifiche p {display:block;color:var(--nr-sub);font-weight:440;line-height:1.45;font-size:13px;margin:3px 0 0;letter-spacing:normal}
+#notifiche .nr-switch {display:grid;place-items:center;cursor:pointer;width:44px;min-height:44px;flex:none}
+#notifiche .nr-switch input {appearance:none;display:block;position:relative;margin:0;padding:0;width:42px;height:25px;border:0;background:#88868e;border-radius:20px;cursor:pointer;transition:background .16s}
+#notifiche .nr-switch input:before {content:"";position:absolute;inset:3px auto auto 3px;width:19px;height:19px;border-radius:100%;background:white;transition:transform .16s}
+#notifiche .nr-switch input:checked {background:var(--nr-gold)}
+#notifiche .nr-switch input:checked:before {transform:translateX(17px);background:#292217}
+#notifiche #nrInfo {border-top:1px solid var(--nr-line);padding:12px 0}
+#notifiche .nr-try {flex-wrap:wrap;gap:8px}
+#notifiche .nr-try>* {flex:1 1 108px;min-width:0;width:auto;border:1px solid var(--nr-line);border-radius:11px;padding:8px;min-height:44px;font:inherit;font-size:15px;background:var(--nr-paper);color:var(--nr-type);cursor:pointer}
+#notifiche #nrTest {background:var(--nr-gold);color:#292217;font-weight:650}
+#notifiche #nrStatus {margin:9px 0 14px}
+#timeReminder {box-sizing:border-box;position:fixed;bottom:max(15px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));z-index:9999;width:min(380px,100% - 24px);background:var(--nr-paper);color:var(--nr-type);border-radius:20px;box-shadow:0 12px 50px #100f1640;border:1px solid var(--nr-line);padding:14px 16px 0;text-align:left;font:400 15px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+#timeReminder .nr-title {display:flex;align-items:center;gap:7px;color:var(--nr-ink);font-weight:700}
+#timeReminder .nr-title button {margin-left:auto;background:none;color:var(--nr-sub);font-size:21px;border:0;min-height:40px;padding:0;width:40px;margin-block:-7px;cursor:pointer}
+#timeReminder strong {display:block;font-weight:690;font-size:16px;margin-top:8px}
+#timeReminder p {margin:4px 0 13px;color:inherit;font-size:14px}
+#timeReminder nav {display:flex;flex-wrap:wrap;border-top:1px solid var(--nr-line)}
+#timeReminder nav button {flex:1 1 auto;padding:10px 6px;min-height:46px;color:inherit;background:none;border:0;box-shadow:none;font-size:14px;font-weight:600;cursor:pointer}
+#timeReminder nav button:first-child {color:var(--nr-ink)}

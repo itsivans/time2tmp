@@ -197,6 +197,8 @@ async function selectDay(dateStr){
 
 /* ===== Render Activities for Selected Day ===== */
 function renderDayActivities(dateStr){
+  $('#completeDay').hidden = dateStr > todayYMD();
+  $('#completeDay').href = '../index.html#recupera/' + dateStr;
   const monthKey = dateStr.slice(0,7);
   const all = actCache.get(monthKey)?.items || [];
   const dayActs = all.filter(a=> a.timestamp.startsWith(dateStr) && !TimeData.isStart(a));

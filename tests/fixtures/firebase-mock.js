@@ -50,7 +50,15 @@ window.auth = {currentUser:{uid:fixtureUid,email:'test@example.invalid'},
   async setPersistence(){},async signOut(){window.fixtureSwitchUser(null);}
 };
 window.fixtureSwitchUser = uid => {auth.currentUser=uid?{uid,email:uid+'@example.invalid'}:null;for(const listener of fixtureAuthListeners)queueMicrotask(()=>listener(auth.currentUser));};
-window.db = {collection:fixtureQuery,waitForPendingWrites:async()=>{},async runTransaction(callback){const changes=[];const result=await callback({get:ref=>ref.get(),set:(ref,data,options)=>changes.push([ref,data,options])});for(const [ref,data,options]of changes)await ref.set(data,options);return result;}};
+window.db = {collection:fixtureQuery,waitForPendingWrites:async()=>{},async runTransaction(callback){
+  const changes=[];
+  const result=await callback({get:ref=>ref.get(),set:(ref,data,options)=>changes.push([ref,data,options]),delete:ref=>changes.push([ref,null])});
+  for(const [ref,data,options]of changes) {
+    if(data===null) await ref.delete();
+    else await ref.set(data,options);
+  }
+  return result;
+}};
 window.firebaseReady = Promise.resolve();
 window.signOutSafely = () => auth.signOut();
 const auth = window.auth;

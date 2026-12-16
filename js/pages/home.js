@@ -285,6 +285,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
       Guide.stop();
+      DayRecovery.reset();
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
       HomeDay.stop();
@@ -338,6 +339,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         if (auth.currentUser?.uid !== user.uid) return;
         refreshPreferences();
         Guide.loaded(user.uid);
+        DayRecovery.start(user.uid);
 
         // Migrate localStorage settings (one-time)
         const migrated = await SettingsService.migrateLocalStorageSettings(user.uid);

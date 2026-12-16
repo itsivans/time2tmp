@@ -44,6 +44,7 @@ const HomeDay = (() => {
     $('#dayEmpty').textContent = rows.length ? '' : 'Quando finisci un’attività, registrala qui sopra.';
     $('#dayEmpty').hidden = !!rows.length;
     chart.replaceChildren();
+    const filtered=$('#onlyColors').checked;
     const categoryTimes=new Map();
     list.replaceChildren();
     for (const row of rows) {
@@ -52,11 +53,13 @@ const HomeDay = (() => {
       if (ms) {
         const category=SettingsService.getTagCategory(row.tag);
         categoryTimes.set(category,(categoryTimes.get(category)||0)+ms);
-        const bar = element('span');
-        bar.style.flexGrow = String(ms);
-        bar.style.backgroundColor = SessionView.color(row.tag);
-        bar.title = row.tag+' · '+categories[category]+' · '+duration(ms);
-        chart.append(bar);
+        if (!filtered || category==='good' || category==='bad') {
+          const bar = element('span');
+          bar.style.flexGrow = String(ms);
+          bar.style.backgroundColor = SessionView.color(row.tag);
+          bar.title = row.tag+' · '+categories[category]+' · '+duration(ms);
+          chart.append(bar);
+        }
       }
       const item = element('li');
       const whole = sessions.get(row.id);
@@ -94,6 +97,9 @@ const HomeDay = (() => {
       list.append(item);
     }
     $('#dayColors').hidden=!categoryTimes.size;
+    const shown=(categoryTimes.get('good')||0)+(categoryTimes.get('bad')||0);
+    $('#chartScope').hidden=!filtered;
+    $('#chartScope').textContent=shown?'Verde e rosso · '+duration(shown):'Ancora nessun intervallo verde o rosso';
     const legend=$('#dayLegend');
     legend.replaceChildren();
     for (const [category,name] of Object.entries(categories)) {
@@ -106,6 +112,12 @@ const HomeDay = (() => {
     }
   }
 
+  $('#onlyColors').onchange=()=>{
+    if(!session || !current(session)) return;
+    UserStorage.set('onlyColors',session.uid,$('#onlyColors').checked);
+    refreshCategories();
+  };
+
   function openEdit(scope, row) {
     if (!current(scope)) return;
     editing = {scope, row};
@@ -117,7 +129,8 @@ const HomeDay = (() => {
     $('#editTag').value = row.tag;
     $('#editHint').textContent = 'Se cambi orario, le durate degli intervalli vicini verranno ricalcolate.';
     $('#editError').textContent = '';
-    $('#saveEdit').disabled = false;
+    $('#deleteEvent').hidden = TimeData.isStart(row);
+    $('#deleteEvent').disabled = $('#saveEdit').disabled = false;
     dialog.showModal();
   }
 
@@ -125,32 +138,39 @@ const HomeDay = (() => {
   dialog.addEventListener('close', () => { editing = null; });
   $('#editForm').onsubmit = async event => {
     event.preventDefault();
+    await changeEvent(false);
+  };
+  $('#deleteEvent').onclick=()=>changeEvent(true);
+  async function changeEvent(remove) {
     const draft = editing;
     if (!draft || !current(draft.scope) || $('#saveEdit').disabled) return;
     const {scope, row} = draft;
-    $('#saveEdit').disabled = true;
+    if(remove && (TimeData.isStart(row) || !confirm('Eliminare “'+row.activity+'” delle '+row.timestamp.slice(11,16)+'? Il tempo sarà ricalcolato tra gli eventi rimasti.'))) return;
+    $('#deleteEvent').disabled = $('#saveEdit').disabled = true;
     try {
       if (!navigator.onLine) throw new Error('Per modificare, torna online e riprova.');
-      const update = TimeData.activity({
+      const update = !remove && TimeData.activity({
         activity: $('#editActivity').value, tag: $('#editTag').value,
         timestamp: scope.day + 'T' + $('#editTime').value
       });
       const ref = scope.collection.doc(row.id);
       await db.runTransaction(async transaction => {
         const latest = await transaction.get(ref);
-        if (!current(scope) || draft !== editing || !latest.exists ||
-            ['activity', 'timestamp', 'tag'].some(key => latest.data()[key] !== row[key])) {
+        const saved=latest.exists && TimeData.activity(latest.data());
+        if (!current(scope) || draft !== editing || !saved ||
+            ['activity', 'timestamp', 'tag', 'location', 'direction'].some(key => saved[key] !== row[key])) {
           throw new Error('La registrazione è cambiata. Chiudi e riaprila dalla lista.');
         }
-        transaction.set(ref, update, {merge:true});
+        if(remove) transaction.delete(ref);
+        else transaction.set(ref, update, {merge:true});
       });
       if (draft !== editing || !current(scope)) return;
       dialog.close();
-      showToast('Attività aggiornata');
+      showToast(remove?'Attività eliminata':'Attività aggiornata');
     } catch (error) {
       if (draft === editing) $('#editError').textContent = error.code ? 'Modifica non salvata. Controlla la connessione e riprova.' : error.message;
     } finally {
-      if (draft === editing) $('#saveEdit').disabled = false;
+      if (draft === editing) $('#deleteEvent').disabled = $('#saveEdit').disabled = false;
     }
   };
 
@@ -183,6 +203,7 @@ const HomeDay = (() => {
     const day = getLocalISODateTimeNow().slice(0, 10);
     const collection = db.collection('users/' + uid + '/activities');
     const scope = session = {uid, day, collection, onLast, onClock, previous:null, rows:null};
+    $('#onlyColors').checked=UserStorage.get('onlyColors',uid,false)===true;
     $('#todayDate').textContent = new Date().toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
     scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot({includeMetadataChanges:true},snapshot => {
       if (current(scope) && !(snapshot.empty && snapshot.metadata?.fromCache)) onLast(snapshot.docs[0]?.data() || null);

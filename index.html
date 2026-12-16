@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="css/home.css?v=124">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
+  <link rel="stylesheet" href="css/recovery.css?v=126">
 </head>
 <body class="preauth">
   <div class="container">
@@ -135,6 +136,7 @@
           <button id="addBtn">＋ Aggiungi attività</button>
           </div>
           <div id="lastRecord" aria-live="polite"></div>
+          <button type="button" id="recoverDay" aria-haspopup="dialog" disabled>Recupera giornata</button>
         </section>
 
         <section class="card journal sessions" aria-labelledby="journalTitle">
@@ -145,8 +147,10 @@
           <details id="dayColors" hidden>
             <summary aria-label="Mostra le categorie della giornata">
               <span id="dayChart" aria-hidden="true"></span>
+              <span id="chartScope" hidden></span>
             </summary>
             <div id="dayLegend"></div>
+            <label class="chart-choice"><input type="checkbox" id="onlyColors"> Solo verde e rosso nella barra</label>
             <a href="pages/settings.html#tags">Gestisci le categorie →</a>
           </details>
           <p id="dayEmpty">Caricamento…</p>
@@ -167,11 +171,52 @@
         <label>Orario di oggi<input id="editTime" type="time" step="1" required></label>
         <label>Tag<select id="editTag" required></select></label>
         <p id="editError" role="alert"></p>
-        <div class="row"><button id="cancelEdit" type="button">Annulla</button><button id="saveEdit" class="primary">Salva</button></div>
+        <div class="row"><button id="deleteEvent" type="button">Elimina</button><button id="cancelEdit" type="button">Annulla</button><button id="saveEdit" class="primary">Salva</button></div>
       </form>
     </dialog>
   </div>
   <div id="toast" role="status"></div>
+  <dialog id="recoverDialog" aria-labelledby="recoverTitle">
+    <form id="recoveryForm" novalidate>
+      <header>
+        <div><h2 id="recoverTitle">Recupera giornata</h2><button id="recoverClose" type="button" aria-label="Chiudi">×</button></div>
+        <input id="recoverDate" type="date" min="1970-01-01" required aria-label="Giorno da completare">
+      </header>
+      <div id="recoverBody">
+        <section id="recoverEditor">
+          <p>Segna quando hai <b>finito</b> ogni attività. Il tag copre il tempo dalla voce precedente.</p>
+          <details id="recoverExisting"><summary></summary><ol></ol></details>
+          <details id="routine">
+            <summary>Parti da una giornata tipo</summary>
+            <div id="localRoutine" hidden>
+              <button type="button" id="useRoutine"></button>
+              <button type="button" id="forgetRoutine" aria-label="Dimentica la giornata tipo">×</button>
+            </div>
+            <div class="routine-tools">
+              <button id="findRoutine" type="button">Analizza i miei feriali</button>
+              <label>Oppure copia un giorno<input id="copyDate" type="date" min="1970-01-01"></label>
+              <button type="button" id="copyDay">Copia</button>
+            </div>
+            <div id="routineChoices"></div>
+            <p id="routineInfo" role="status"></p>
+          </details>
+          <datalist id="recoverNames"></datalist>
+          <div id="recoverRows"></div>
+          <button type="button" id="newRow">＋ Aggiungi riga</button>
+        </section>
+        <section id="recoverPreview" hidden>
+          <p>Controlla orari e pause. Le voci già registrate restano invariate. Le durate si ricalcolano in base alla nuova sequenza.</p>
+          <ol></ol>
+          <label class="chart-choice"><input type="checkbox" id="rememberDay"><span id="rememberLabel"></span></label>
+        </section>
+      </div>
+      <footer>
+        <p id="recoverStatus" role="status"></p>
+        <div><button id="backToRows" type="button" hidden>Modifica</button>
+          <button class="primary" id="recoverSubmit" type="submit">Rivedi giornata</button></div>
+      </footer>
+    </form>
+  </dialog>
   <dialog id="guide" aria-labelledby="guideHeading">
     <div class="g-top">
       <button id="guideBack" type="button" aria-label="Passaggio precedente">←</button>
@@ -185,8 +230,13 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
   <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-day.js?v=125"></script>
+  <script src="js/pages/home-day.js?v=126"></script>
+  <script src="js/routines.js?v=126"></script>
+  <script src="js/pages/day-recovery.js?v=126"></script>
   <script src="js/pages/guide.js?v=125"></script>
-  <script src="js/pages/home.js?v=125"></script>
+  <script src="js/pages/home.js?v=126"></script>
+  <link rel="stylesheet" href="css/reminders.css?v=126">
+  <script src="js/reminder-engine.js?v=126"></script>
+  <script src="js/reminders.js?v=126"></script>
 </body>
 </html>

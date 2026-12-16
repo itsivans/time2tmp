@@ -15,6 +15,7 @@ initNetworkDetection();
 
 const bedtimeInput=$('#bedtimeInput');
 function renderBedtime() {
+  window.dispatchEvent(new Event('time-preferences'));
   const {value,localOnly}=SettingsService.getBedtime();
   bedtimeInput.value=value || '23:00';
   $('#clearBedtime').hidden=!value && !localOnly;
@@ -555,8 +556,9 @@ auth.onAuthStateChanged(async (user) => {
       settingsContent.classList.remove('hidden');
 
       const section=location.hash.slice(1);
-      if (['templates','guida','tags','bedtime'].includes(section)) {
+      if (['templates','guida','tags','bedtime','notifiche'].includes(section)) {
         if (section==='guida') $('#guida').open=true;
+        if (section==='notifiche' && $('#nrOptions').hidden) $('#nrFold').click();
         requestAnimationFrame(()=>document.getElementById(section).scrollIntoView());
       }
     } catch (err) {

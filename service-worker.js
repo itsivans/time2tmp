@@ -1,10 +1,12 @@
-const CACHE_NAME = 'time-1.2.5-v23';
+const CACHE_NAME = 'time-1.2.6-v24';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'assets/icons/sessions.svg', 'css/sessions.css', 'js/sessions.js',
   'css/wrapped.css', 'js/wrapped.js', 'js/pages/wrapped.js',
   'css/guide.css', 'js/pages/guide.js',
+  'css/recovery.css', 'js/routines.js', 'js/pages/day-recovery.js',
+  'css/reminders.css', 'js/reminder-engine.js', 'js/reminders.js',
   'css/home.css', 'css/shared.css', 'css/theme.css', 'js/pretheme.js', 'js/data-model.js',
   'js/user-storage.js', 'js/config.js', 'js/utils.js', 'js/theme.js',
   'js/settings-service.js', 'js/ui-enhancements.js', 'js/backup-service.js',
@@ -12,6 +14,9 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['css/reminders.css','js/reminder-engine.js','js/reminders.js','js/pages/settings.js',
+    'css/recovery.css','js/routines.js','js/pages/day-recovery.js','js/pages/home-day.js',
+    'js/pages/calendar.js','js/pages/home.js'].map(file=>file+'?v=126'),
   ...['css/guide.css','js/pages/guide.js','js/data-model.js','js/settings-service.js','js/pages/home-day.js','js/pages/calendar.js',
     'js/pages/home.js','js/wrapped.js','js/pages/wrapped.js','js/pages/statistics.js'].map(file=>file+'?v=125'),
   ...['js/config.js', 'js/settings-service.js', 'js/ui-enhancements.js'].map(file => file + '?v=12'),
@@ -24,6 +29,31 @@ const VERSIONED = [
 ];
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);
+// Only an opaque, short-lived ticket travels between the worker and Time.
+// The signed-in page checks ownership before displaying or executing an action.
+self.addEventListener('notificationclick',event=>{
+  const ticket=event.notification.data?.timeReminder;
+  if(typeof ticket!=='string' || !/^[a-f0-9-]{36}$/.test(ticket)) return;
+  event.notification.close();
+  const action=['primary','delay','skip'].includes(event.action)?event.action:'open';
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of windows) {
+      if(!client.url.startsWith(scopeURL.href)) continue;
+      const channel=new MessageChannel();
+      const found=await new Promise(resolve=>{
+        const timer=setTimeout(()=>resolve(false),500);
+        channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data===true);};
+        client.postMessage({type:'time-check',ticket},[channel.port2]);
+      });
+      if(!found) continue;
+      if(action!=='skip' && action!=='delay') await client.focus().catch(()=>{});
+      client.postMessage({type:'time-click',ticket,action});
+      return;
+    }
+    if(action!=='skip') await self.clients.openWindow(new URL('index.html#avviso/'+ticket,scopeURL).href);
+  })());
+});
 const allowed = new Set([...PUBLIC_ASSETS, ...VERSIONED, ...PAGES].map(path => new URL(path, scopeURL).href));
 allowed.add(scopeURL.href);
 self.addEventListener('install', event => {

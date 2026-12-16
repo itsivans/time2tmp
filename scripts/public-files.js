@@ -5,6 +5,8 @@ module.exports = [
   'assets/icons/sessions.svg', 'js/sessions.js',
   'css/wrapped.css', 'js/wrapped.js', 'js/pages/wrapped.js',
   'css/guide.css', 'js/pages/guide.js',
+  'css/recovery.css', 'js/routines.js', 'js/pages/day-recovery.js',
+  'css/reminders.css', 'js/reminder-engine.js', 'js/reminders.js',
   'js/pretheme.js', 'js/data-model.js', 'js/user-storage.js',
   'js/config.js', 'js/utils.js', 'js/theme.js', 'js/settings-service.js',
   'js/ui-enhancements.js', 'js/backup-service.js',
