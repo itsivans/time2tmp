@@ -366,6 +366,16 @@
       <p id="bedtimeStatus" role="status"></p>
     </section>
 
+    <section class="card" id="giornata">
+      <h2>La tua giornata</h2>
+      <div class="checkbox-row">
+        <input type="checkbox" id="hideUnmanaged" aria-describedby="filterInfo">
+        <label for="hideUnmanaged">Nascondi le attività non gestibili nella Home</label>
+      </div>
+      <p class="help-text" id="filterInfo">Nella barra e nell’elenco restano Produttivo, Neutro e Spreco. Il riepilogo in alto e le statistiche includono sempre tutte le attività. Puoi cambiare le categorie in <a href="#tags">Gestione tag</a>.</p>
+      <small id="filterStorage"></small>
+    </section>
+
     <section class="card" id="notifiche" aria-label="Notifiche intelligenti">
       <div class="nr-row nr-header">
         <button id="nrFold" type="button" aria-controls="nrOptions" aria-expanded="false">
@@ -419,7 +429,7 @@
     <!-- Quick Templates -->
     <section class="card" id="templates">
       <h2>⚡ Pulsanti rapidi</h2>
-      <p class="help-text">Ogni pulsante registra il tag del tempo appena trascorso.</p>
+      <p class="help-text">Ogni pulsante registra il tag del tempo appena trascorso. <a href="../index.html#riordina">Riordina nella Home →</a></p>
       <div id="templatePairs"></div>
       <details id="pairEditor">
         <summary>Abbina IN e OUT</summary>
@@ -504,6 +514,6 @@
 <link rel="stylesheet" href="../css/reminders.css?v=126">
 <script src="../js/reminder-engine.js?v=126"></script>
 <script src="../js/reminders.js?v=126"></script>
-<script src="../js/pages/settings.js?v=126"></script>
+<script src="../js/pages/settings.js?v=128"></script>
 </body>
 </html>

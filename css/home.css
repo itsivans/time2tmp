@@ -295,3 +295,64 @@ dialog input,dialog select { margin-top:4px; font-size:16px; }
   .top-tools {gap:3px}
   .statuschip button,.statuschip .icon-btn {width:36px}
 }
+
+#appBox #recoverDay[hidden],#orderQuick[hidden] {display:none}
+#yesterdayNotice:not([hidden]),#dayScope:not([hidden]),#yesterdayUndo:not([hidden]) {
+  display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.35;
+}
+#yesterdayNotice:not([hidden]) {
+  margin:0 0 14px;padding:5px 2px 5px 14px;border-radius:14px;background:var(--brand-light);
+}
+#yesterdayNotice svg {color:var(--ink);flex:none}
+#yesterdayNotice div {flex:1}
+#yesterdayNotice small {display:block;font-size:13px;margin-top:1px;color:var(--muted)}
+#yesterdayNotice button,#dayScope button,#orderQuick,#yesterdayUndo button {
+  border:0;background:transparent;color:var(--ink);font-size:14px;font-weight:650;padding:0 4px;
+}
+#yesterdayNotice #dismissYesterday {font-size:23px;min-width:44px;font-weight:400;color:var(--muted)}
+#yesterdayUndo:not([hidden]) {justify-content:center;margin-bottom:12px}
+#dayScope:not([hidden]) {justify-content:space-between;margin:-8px 0 10px;color:var(--muted);flex-wrap:wrap}
+#dayScope button {white-space:nowrap}
+.quick-tools,#orderQuick:not([hidden]) {display:flex;align-items:center;gap:10px}
+#orderQuick:not([hidden]) {gap:4px}
+.quick-tools {margin-block:-10px}
+#templatesSection .templates-header {flex-wrap:wrap}
+#orderDialog[open] {
+  display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;padding:18px;overflow:hidden;
+}
+#orderDialog h3 {margin:12px 0 6px;font-size:13px;color:var(--muted)}
+#orderDialog p {margin:8px 0 0}
+#orderGroups {overflow:auto;overscroll-behavior:contain;min-height:0;scroll-padding:4px}
+#orderGroups ol {display:grid;gap:5px;list-style:none;padding:0;margin:3px 0 8px}
+#orderGroups li {
+  border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;
+  padding:2px;min-height:50px;position:relative;
+}
+#orderGroups li span {flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:14px}
+#orderGroups li span:first-child {margin-left:10px}
+#orderGroups button,.order-grip {display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--ink);font-size:20px;padding:0;border:0;background:transparent}
+#orderGroups button:disabled {opacity:.25}
+.order-grip {touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;color:var(--muted);font-size:25px}
+#orderGroups .moving {background:var(--brand-light);border-color:var(--brand)}
+.moving .order-grip {cursor:grabbing}
+#orderGroups .drop-before::before,#orderGroups .drop-after::after {
+  position:absolute;left:2px;right:2px;height:3px;background:var(--brand);border-radius:3px;content:"";
+}
+#orderGroups .drop-before::before {top:-5px}
+#orderGroups .drop-after::after {bottom:-5px}
+#orderDialog .row {margin:12px 0 0}
+@media(max-width:500px){
+  #orderQuick svg {display:none}
+  .quick-tools {gap:8px}
+  #orderQuick,.quick-tools a {font-size:13px}
+  #yesterdayNotice small,#yesterdayNotice strong,#yesterdayNotice button,#dayScope button,#dayScope span {font-size:13px}
+}
+@media(max-width:374px){
+  #yesterdayNotice svg {display:none}
+  #templatesSection h2 {font-size:16px}
+  #orderQuick span {display:none}
+  #orderQuick svg {display:block}
+  #orderQuick:not([hidden]) {width:44px;justify-content:center}
+  .quick-tools {gap:0}
+  #orderDialog[open] {padding:12px}
+}

@@ -27,7 +27,7 @@
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=123">
 
-  <link rel="stylesheet" href="css/home.css?v=124">
+  <link rel="stylesheet" href="css/home.css?v=128">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
@@ -100,6 +100,13 @@
           <small id="percentText"></small>
         </div>
       </section>
+      <aside id="yesterdayNotice" hidden aria-label="Giornata da recuperare">
+        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h6"/></svg>
+        <div><strong id="yesterdayDate"></strong><small>Nessuna attività registrata</small></div>
+        <button type="button" id="recoverYesterday" aria-haspopup="dialog">Recupera</button>
+        <button type="button" id="dismissYesterday" aria-label="Ignora il promemoria di ieri">×</button>
+      </aside>
+      <div id="yesterdayUndo" role="status" hidden>Promemoria nascosto <button type="button" id="undoDismiss">Annulla</button></div>
       <aside id="firstSteps" hidden>
         <a href="#come-iniziare" id="startGuide"><strong>Come iniziare</strong><span>Prova la guida interattiva →</span></a>
         <button id="dismissGuide" aria-label="Nascondi la guida">×</button>
@@ -114,7 +121,13 @@
           <div class="templates-section" id="templatesSection">
             <div class="templates-header">
               <h2>Inserimento rapido</h2>
-              <a href="pages/settings.html#templates">Modifica</a>
+              <div class="quick-tools">
+                <button id="orderQuick" type="button" aria-label="Riordina pulsanti rapidi" aria-haspopup="dialog" hidden>
+                  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M7 20V4m-5 5 5-5 5 5m5-5v16m5-5-5 5-5-5"/></svg>
+                  <span>Riordina</span>
+                </button>
+                <a href="pages/settings.html#templates">Modifica</a>
+              </div>
             </div>
             <div class="tpl-col-headers hidden" id="tplColHeaders">
               <div class="tpl-col-label in">▶ IN</div>
@@ -144,6 +157,7 @@
             <h2 id="journalTitle">La tua giornata</h2>
             <a href="pages/calendar.html">Calendario</a>
           </div>
+          <div id="dayScope" hidden><span id="scopeLabel"></span><button type="button" id="toggleDayScope"></button></div>
           <details id="dayColors" hidden>
             <summary aria-label="Mostra le categorie della giornata">
               <span id="dayChart" aria-hidden="true"></span>
@@ -163,6 +177,13 @@
       </div>
     </main>
     <p id="msg" class="muted" role="status"></p>
+    <dialog id="orderDialog" aria-labelledby="orderTitle">
+      <h2 id="orderTitle">Riordina pulsanti rapidi</h2>
+      <p class="hint" id="orderHint"></p>
+      <div id="orderGroups"></div>
+      <div id="orderStatus" class="hint" role="status"></div>
+      <div class="row"><button id="cancelOrder" type="button">Annulla</button><button id="saveOrder" class="primary" type="button">Salva ordine</button></div>
+    </dialog>
     <dialog id="editDialog" aria-labelledby="editTitle">
       <form id="editForm">
         <h2 id="editTitle">Modifica attività</h2>
@@ -237,11 +258,12 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
   <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-day.js?v=126"></script>
+  <script src="js/pages/home-day.js?v=128"></script>
+  <script src="js/pages/quick-order.js?v=128"></script>
   <script src="js/routines.js?v=126"></script>
   <script src="js/pages/day-recovery.js?v=127"></script>
   <script src="js/pages/guide.js?v=125"></script>
-  <script src="js/pages/home.js?v=126"></script>
+  <script src="js/pages/home.js?v=128"></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
   <script src="js/reminder-engine.js?v=126"></script>
   <script src="js/reminders.js?v=126"></script>

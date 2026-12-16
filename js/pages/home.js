@@ -194,7 +194,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       pairsGrid.innerHTML   = '';
       unpairedRow.innerHTML = '';
 
-      const { pairs, unpaired } = SettingsService.templatePairs(templates);
+      const { pairs, unpaired } = QuickOrder.layout(templates);
 
       // Paired rows
       if (pairs.length > 0) {
@@ -285,6 +285,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
       Guide.stop();
+      QuickOrder.reset();
       DayRecovery.reset();
       await window.firebaseReady;
       if (auth.currentUser?.uid !== user?.uid) return;
@@ -340,6 +341,11 @@ $('#trustedDevice').checked = UserStorage.trusted();
         refreshPreferences();
         Guide.loaded(user.uid);
         DayRecovery.start(user.uid);
+        HomeDay.refreshCategories();
+        if(location.hash==='#riordina' && !$('dialog[open]')) {
+          window.history.replaceState(null,'',location.pathname+location.search);
+          QuickOrder.open();
+        }
 
         // Migrate localStorage settings (one-time)
         const migrated = await SettingsService.migrateLocalStorageSettings(user.uid);

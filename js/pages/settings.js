@@ -9,6 +9,16 @@ const showDefaultsCheckbox = $('#showDefaults');
 const languageSelect = $('#languageSelect');
 
 let currentUid = null;
+const hideUnmanaged=$('#hideUnmanaged');
+function loadDayFilter() {
+  hideUnmanaged.checked=!!currentUid && UserStorage.get('hideUnmanaged',currentUid,false)===true;
+  $('#filterStorage').textContent=UserStorage.trusted()?'Preferenza su questo dispositivo fino al logout.':'Preferenza valida per questa sessione.';
+}
+hideUnmanaged.onchange=()=>{
+  if(currentUid && auth.currentUser?.uid===currentUid)UserStorage.set('hideUnmanaged',currentUid,hideUnmanaged.checked);
+};
+window.addEventListener('pageshow',loadDayFilter);
+window.addEventListener('storage',e=>{if(e.key?.endsWith(':hideUnmanaged'))loadDayFilter();});
 
 // Initialize network detection (online/offline indicator)
 initNetworkDetection();
@@ -527,6 +537,7 @@ auth.onAuthStateChanged(async (user) => {
   renderBedtime();
   if (user) {
     currentUid = user.uid;
+    loadDayFilter();
     $('#userLabel').textContent = user.email || user.uid;
 
     // Load settings
@@ -556,7 +567,7 @@ auth.onAuthStateChanged(async (user) => {
       settingsContent.classList.remove('hidden');
 
       const section=location.hash.slice(1);
-      if (['templates','guida','tags','bedtime','notifiche'].includes(section)) {
+      if (['templates','guida','tags','bedtime','notifiche','giornata'].includes(section)) {
         if (section==='guida') $('#guida').open=true;
         if (section==='notifiche' && $('#nrOptions').hidden) $('#nrFold').click();
         requestAnimationFrame(()=>document.getElementById(section).scrollIntoView());
@@ -567,6 +578,7 @@ auth.onAuthStateChanged(async (user) => {
 
   } else {
     currentUid = null;
+    loadDayFilter();
     tagList.replaceChildren();
     templateList.replaceChildren();
     settingsContent.classList.add('hidden');

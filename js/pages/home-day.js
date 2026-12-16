@@ -7,6 +7,9 @@ const HomeDay = (() => {
   const categories = {good:'Produttivo', neutral:'Neutro', bad:'Spreco', non:'Non gestibile'};
   let session = null;
   let editing = null;
+  const notice=$('#yesterdayNotice');
+  const undo=$('#yesterdayUndo');
+  let dismissTimer;
 
   function duration(ms) {
     const minutes = Math.round(ms / 60000);
@@ -30,6 +33,39 @@ const HomeDay = (() => {
     return scope === session && scope.uid === auth.currentUser?.uid;
   }
 
+  function showYesterday(scope) {
+    const show=scope.missed && navigator.onLine &&
+      UserStorage.get('ignoredDay',scope.uid)!==scope.yesterday;
+    notice.hidden=!show;
+    $('#recoverDay').hidden=show;
+    if(show || !scope.missed)undo.hidden=true;
+    $('#recoverYesterday').disabled=$('#recoverDay').disabled;
+  }
+  $('#recoverYesterday').onclick=()=>{
+    const scope=session;
+    if(!scope || !current(scope))return;
+    if(scope.day!==getLocalISODateTimeNow().slice(0,10))return refreshDay();
+    $('#recoverDay').click();
+  };
+  $('#dismissYesterday').onclick=()=>{
+    if(!session || !current(session))return;
+    UserStorage.set('ignoredDay',session.uid,session.yesterday);
+    showYesterday(session);
+    undo.hidden=false;
+    clearTimeout(dismissTimer);
+    dismissTimer=setTimeout(()=>{undo.hidden=true;},5000);
+  };
+  $('#undoDismiss').onclick=()=>{
+    if(!session || !current(session))return;
+    UserStorage.set('ignoredDay',session.uid,null);
+    showYesterday(session);
+  };
+  $('#toggleDayScope').onclick=()=>{
+    if(!session || !current(session))return;
+    session.reveal=!session.reveal;
+    refreshCategories();
+  };
+
   function render(scope, rows) {
     scope.onClock();
     const segments = TimeData.daySegments(rows, scope.day, 0);
@@ -45,13 +81,19 @@ const HomeDay = (() => {
     $('#dayEmpty').hidden = !!rows.length;
     chart.replaceChildren();
     const filtered=$('#onlyColors').checked;
+    const hideNon=UserStorage.get('hideUnmanaged',scope.uid,false)===true;
+    if(!hideNon)scope.reveal=false;
+    const limited=hideNon && !scope.reveal;
+    let manageable=0;
     const categoryTimes=new Map();
     list.replaceChildren();
     for (const row of rows) {
-      if (TimeData.isStart(row) && row.timestamp.slice(11,16)==='00:00' && rows.length>1) continue;
+      if (TimeData.isStart(row) && (limited || (row.timestamp.slice(11,16)==='00:00' && rows.length>1))) continue;
       const ms = durations.get(row.id);
+      const category=SettingsService.getTagCategory(row.tag);
+      if(category==='non' && limited)continue;
+      if(category!=='non')manageable+=ms||0;
       if (ms) {
-        const category=SettingsService.getTagCategory(row.tag);
         categoryTimes.set(category,(categoryTimes.get(category)||0)+ms);
         if (!filtered || category==='good' || category==='bad') {
           const bar = element('span');
@@ -95,6 +137,13 @@ const HomeDay = (() => {
       button.addEventListener('click', () => openEdit(scope, row));
       item.append(event, button);
       list.append(item);
+    }
+    $('#dayScope').hidden=!hideNon || !rows.length;
+    $('#scopeLabel').textContent='Tempo gestibile · '+duration(manageable);
+    $('#toggleDayScope').textContent=limited?'Mostra tutto':'Solo gestibile';
+    if(limited && rows.length && !list.childElementCount) {
+      $('#dayEmpty').hidden=false;
+      $('#dayEmpty').textContent='Nessuna attività gestibile registrata finora.';
     }
     $('#dayColors').hidden=!categoryTimes.size;
     const shown=(categoryTimes.get('good')||0)+(categoryTimes.get('bad')||0);
@@ -175,6 +224,9 @@ const HomeDay = (() => {
   };
 
   function stop() {
+    clearTimeout(dismissTimer);
+    notice.hidden=undo.hidden=$('#dayScope').hidden=true;
+    $('#recoverDay').hidden=false;
     if (session) {
       session.unsubscribeDay();
       session.unsubscribePrevious();
@@ -202,7 +254,9 @@ const HomeDay = (() => {
     stop();
     const day = getLocalISODateTimeNow().slice(0, 10);
     const collection = db.collection('users/' + uid + '/activities');
-    const scope = session = {uid, day, collection, onLast, onClock, previous:null, rows:null};
+    const yesterday=TimeData.shiftDate(day,-1);
+    const scope = session = {uid, day, yesterday, collection, onLast, onClock, previous:null, rows:null,missed:false,reveal:false};
+    $('#yesterdayDate').textContent='Ieri · '+new Date(yesterday+'T12:00').toLocaleDateString('it-IT',{day:'numeric',month:'short'});
     $('#onlyColors').checked=UserStorage.get('onlyColors',uid,false)===true;
     $('#todayDate').textContent = new Date().toLocaleDateString('it-IT', {weekday:'short', day:'numeric', month:'short'});
     scope.unsubscribeLast = collection.orderBy('timestamp','desc').limit(1).onSnapshot({includeMetadataChanges:true},snapshot => {
@@ -211,19 +265,29 @@ const HomeDay = (() => {
       if (current(scope)) $('#lastRecord').textContent = 'Ultima attività non disponibile';
     });
     const tomorrow = TimeData.shiftDate(day, 1);
-    scope.unsubscribePrevious = lastActivityBefore(collection,day).onSnapshot(snapshot=>{
+    // The latest earlier event also distinguishes an empty yesterday from a new account.
+    // Only the adjacent date can contribute to today's first session.
+    scope.unsubscribePrevious = collection.where('timestamp','<',day+'T00:00').orderBy('timestamp','desc').limit(2)
+      .onSnapshot({includeMetadataChanges:true},snapshot=>{
       if(!current(scope)) return;
-      const doc=snapshot.docs[0];
-      let previous=null;
-      if(doc) {
-        try { previous={...TimeData.activity(doc.data()),id:doc.id}; }
-        catch (_) { /* Invalid records cannot extend a session. */ }
-      }
+      const prior=snapshot.docs.flatMap(doc=>{
+        try {return [{...TimeData.activity(doc.data()),id:doc.id}];}
+        catch (_) {return [];}
+      });
+      const lastReal=prior.find(r=>!TimeData.isStart(r));
+      scope.missed=!!lastReal && lastReal.timestamp.slice(0,10)<yesterday &&
+        !snapshot.metadata?.fromCache && !snapshot.metadata?.hasPendingWrites && prior.length===snapshot.docs.length;
+      showYesterday(scope);
+      const previous=prior[0]?.timestamp.startsWith(yesterday)?prior[0]:null;
       if(previous?.timestamp===scope.previous?.timestamp && previous?.tag===scope.previous?.tag) return;
       scope.previous=previous;
       if(scope.rows) render(scope,scope.rows);
     },()=>{
-      if(current(scope)) status('error','Inizio di ieri non disponibile');
+      if(current(scope)) {
+        scope.missed=false;
+        showYesterday(scope);
+        status('error','Inizio di ieri non disponibile');
+      }
     });
     scope.unsubscribeDay = collection.where('timestamp','>=',day).where('timestamp','<',tomorrow)
       .orderBy('timestamp').onSnapshot({includeMetadataChanges:true}, snapshot => {
@@ -257,10 +321,18 @@ const HomeDay = (() => {
   }
 
   function refreshCategories() {
-    if(session?.rows && current(session)) render(session,session.rows);
+    if(!session || !current(session))return;
+    showYesterday(session);
+    if(session.rows)render(session,session.rows);
   }
 
+  window.addEventListener('pageshow',()=>{refreshDay();refreshCategories();});
+  window.addEventListener('storage',e=>{
+    if(e.key?.endsWith(':hideUnmanaged') || e.key?.endsWith(':ignoredDay'))refreshCategories();
+  });
+
   window.addEventListener('offline', () => {
+    if(session && current(session))showYesterday(session);
     if (session && sync.dataset.state !== 'waiting') status('offline','Offline');
   });
   window.addEventListener('online', () => {

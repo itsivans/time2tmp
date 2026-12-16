@@ -1,4 +1,5 @@
 module.exports = [
+  'js/pages/quick-order.js',
   'index.html', 'manifest.json', 'service-worker.js',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
   'css/home.css', 'css/shared.css', 'css/theme.css', 'css/sessions.css',
