@@ -86,6 +86,17 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.equal(await page.locator('#clockTarget').innerText(),'Letto · 23:00');
     assert.equal(await page.locator('#productiveTime').innerText(),'3h');
     assert.equal(await page.locator('#wastedTime').innerText(),'2h');
+    const priorEvents=()=>page.evaluate(()=>[...fixtureStore].filter(([key])=>key.includes('/activities/')));
+    const originalRows=await priorEvents();
+    await click('#tplUnpairedRow [data-id="play"]');
+    await page.waitForSelector('#undoEvent');
+    assert.equal(await page.locator('#wastedTime').innerText(),'4h');
+    assert.equal(await page.locator('#savedDuration').innerText(),'2h');
+    await click('#undoEvent');
+    await page.waitForSelector('#savedEvent',{state:'hidden'});
+    assert.equal(await page.locator('#wastedTime').innerText(),'2h');
+    assert.deepEqual(await priorEvents(),originalRows);
+    assert.deepEqual(await read(),settings);
     assert.equal(await page.locator('#firstSteps').isVisible(),false);
     assert.equal(await page.locator('.template-chip.in .tpl-name').innerText(),'At Work');
     assert.equal(await page.locator('.template-chip.out .tpl-name').innerText(),'Left Work');

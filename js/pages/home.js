@@ -252,23 +252,22 @@ $('#trustedDevice').checked = UserStorage.trusted();
         location: template.location
       });
 
-      // Visual feedback - show "adding" state
-      chip.classList.add('added');
+      await saveHomeEvent(user.uid,record,chip);
+    }
 
-      const result = await safeFirebaseCall(
-        () => Guide.save(user.uid,record),
-        'Errore nel salvataggio'
-      );
-
-      if (result && auth.currentUser?.uid === user.uid) {
-        showToast(`✅ "${template.name}" aggiunto!`);
-        addActivitySuggestion(template.name);
-      }
-
-      // Remove visual feedback after delay
-      setTimeout(() => {
-        chip.classList.remove('added');
-      }, 1500);
+    async function saveHomeEvent(uid,record,chip=null) {
+      const request=HomeFeedback.request(uid);
+      const ref=await safeFirebaseCall(()=>Guide.save(uid,record),'Errore nel salvataggio');
+      if(!ref || !request.active())return ref;
+      addActivitySuggestion(record.activity);
+      HomeFeedback.saved(request,ref,record,chip,()=>{
+        const count=activityCounts.get(record.activity)||0;
+        if(count>1)activityCounts.set(record.activity,count-1);
+        else activityCounts.delete(record.activity);
+        updateSuggestionsDatalist();
+        addRateLimiter.reset();
+      });
+      return ref;
     }
 
     /* ===== Last Record Display (with sanitization) ===== */
@@ -285,6 +284,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
     let firstAuthEventHandled = false;
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
+      HomeFeedback.reset();
+      addRateLimiter.reset();
       Guide.stop();
       QuickOrder.reset();
       DayRecovery.reset();
@@ -484,10 +485,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
       $('#addBtn').disabled = true;
       setMsg('Salvataggio in corso…');
-      const result = await safeFirebaseCall(
-        () => Guide.save(user.uid,record),
-        'Errore nel salvataggio'
-      );
+      const result = await saveHomeEvent(user.uid,record);
       if (auth.currentUser?.uid !== user.uid) return;
       $('#addBtn').disabled = false;
       if (result===false) return setMsg('');
@@ -498,8 +496,6 @@ $('#trustedDevice').checked = UserStorage.trusted();
         showManual(false);
       }
       setMsg('');
-      showToast('✅ Attività inserita');
-      addActivitySuggestion(activity);
     };
 
     /* ===== Service Worker ===== */

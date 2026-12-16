@@ -353,6 +353,7 @@ const Guide=(()=>{
       for(const row of ends) tx.set(row.ref,row.record);
     });
     if(token===version && active()) hasData=true;
+    return ends;
   }
   // Existing accounts keep the normal one-tap path. Never infer an empty
   // history from an offline cache or from the absence of today's events.
@@ -487,11 +488,11 @@ const Guide=(()=>{
       if(!stamp) return;
       const token=version;
       return commit(async()=>{
-        await begin(stamp,now?[]:[pending.record]);
+        const ends=await begin(stamp,now?[]:[pending.record]);
         if(version!==token || !active()) return;
         UserStorage.set('guidePending',uid,false);
         $('#firstSteps').hidden=true;
-        dismiss(true);
+        dismiss(ends[0]?.ref || true);
         if(now) showToast('Si conta dalle '+clock(stamp)+'. Registra la prossima attività quando finisci.');
       });
     }

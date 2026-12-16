@@ -62,6 +62,9 @@ function percent(n,tot){ return tot>0?Math.round(100*n/tot):0; }
 /* ===== Charts ===== */
 let dailyDonut, perTrend;
 function destroyChart(ch){ if(ch) ch.destroy(); }
+function chartMotion(){
+  return matchMedia('(prefers-reduced-motion: reduce)').matches?false:{duration:350,easing:'easeOutCubic'};
+}
 
 async function renderDay(uid, ymd){
   if (!TimeData.validDate(ymd)) return;
@@ -77,7 +80,7 @@ async function renderDay(uid, ymd){
   dailyDonut=new Chart(document.getElementById('dailyDonut').getContext('2d'),{
     type:'doughnut',
     data:{ labels:['Produttivo','Neutro','Spreco'], datasets:[{ data:[totals.good,totals.neutral,totals.bad], backgroundColor:['#06c167','#6b7280','#ff2d55'] }]},
-    options:{ responsive:true, maintainAspectRatio:false, cutout:'60%', plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}}
+    options:{ animation:chartMotion(), responsive:true, maintainAspectRatio:false, cutout:'60%', plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}}
   });
 
   $('#d_avail').textContent=fmtHM(totals.avail);
@@ -191,7 +194,7 @@ async function renderPeriod(uid){
         {label:'Neutro',     data:serNeutral, borderColor:'#6b7280', backgroundColor:'transparent', tension:.3, pointRadius:0, borderWidth:2},
         {label:'Spreco',     data:serBad, borderColor:'#ff2d55', backgroundColor:'transparent', tension:.3, pointRadius:0, borderWidth:2}
       ]},
-    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, max:100 } } }
+    options:{ animation:chartMotion(), responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, max:100 } } }
   });
 
   const entries=Object.entries(perTagAll).sort((a,b)=>b[1]-a[1]);

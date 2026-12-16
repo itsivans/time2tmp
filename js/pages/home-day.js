@@ -66,11 +66,13 @@ const HomeDay = (() => {
     refreshCategories();
   };
 
-  function render(scope, rows) {
+  function render(scope, rows,animate=false) {
+    const before=animate?HomeFeedback.capture():null;
     scope.onClock();
     const segments = TimeData.daySegments(rows, scope.day, 0);
     const sessions = new Map(TimeData.activitySessions(scope.previous?[scope.previous,...rows]:rows)
       .filter(s=>s.day===scope.day).map(s=>[s.id,s]));
+    scope.sessions=sessions;
     const durations = new Map(segments.map(item => [item.id, item.end - item.start]));
     const last = rows.at(-1);
     $('#trackedTime').textContent = duration(segments.reduce((sum, item) => sum + item.end - item.start, 0));
@@ -100,6 +102,8 @@ const HomeDay = (() => {
         categoryCounts.set(category,(categoryCounts.get(category)||0)+1);
         if (!filtered || category==='good' || category==='bad') {
           const bar = element('span');
+          bar.dataset.eventId=row.id;
+          bar.dataset.stamp=row.timestamp;
           bar.style.flexGrow = String(ms);
           bar.style.backgroundColor = SessionView.color(row.tag);
           bar.title = row.tag+' · '+categories[category]+' · '+duration(ms);
@@ -107,6 +111,7 @@ const HomeDay = (() => {
         }
       }
       const item = element('li');
+      item.dataset.eventId=row.id;
       const whole = sessions.get(row.id);
       const event = element('button');
       event.type = 'button';
@@ -166,6 +171,13 @@ const HomeDay = (() => {
       line.append(dot,element('span',name),element('strong',duration(categoryTimes.get(category))));
       legend.append(line);
     }
+    HomeFeedback.play(before);
+  }
+
+  function elapsed(id) {
+    if(!session || !current(session))return null;
+    const item=session.sessions?.get(id);
+    return item?duration(item.end-item.start):null;
   }
 
   $('#onlyColors').onchange=()=>{
@@ -301,11 +313,14 @@ const HomeDay = (() => {
     scope.unsubscribeDay = collection.where('timestamp','>=',day).where('timestamp','<',tomorrow)
       .orderBy('timestamp').onSnapshot({includeMetadataChanges:true}, snapshot => {
         if (!current(scope)) return;
-        scope.rows = snapshot.docs.flatMap(doc => {
-          try { return [{...TimeData.activity(doc.data()), id:doc.id}]; }
-          catch (_) { return []; }
-        });
-        render(scope, scope.rows);
+        const initial=scope.rows===null;
+        if(initial || !snapshot.docChanges || snapshot.docChanges().length) {
+          scope.rows = snapshot.docs.flatMap(doc => {
+            try { return [{...TimeData.activity(doc.data()), id:doc.id}]; }
+            catch (_) { return []; }
+          });
+          render(scope,scope.rows,!initial);
+        }
         if (snapshot.metadata?.hasPendingWrites) status('waiting','Invio in attesa');
         else if (!navigator.onLine) status('offline','Offline');
         else if (snapshot.metadata?.fromCache) status('cached','Dati locali');
@@ -347,5 +362,5 @@ const HomeDay = (() => {
   window.addEventListener('online', () => {
     if (session && !dialog.open) refreshDay(true);
   });
-  return {start, stop, refreshDay, lastWake, refreshCategories};
+  return {start, stop, refreshDay, lastWake, refreshCategories,elapsed};
 })();

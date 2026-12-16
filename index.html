@@ -27,7 +27,7 @@
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=123">
 
-  <link rel="stylesheet" href="css/home.css?v=129">
+  <link rel="stylesheet" href="css/home.css?v=1210">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
@@ -148,6 +148,12 @@
           <p class="hint">Il tag descrive il tempo trascorso dall’attività precedente.</p>
           <button id="addBtn">＋ Aggiungi attività</button>
           </div>
+          <div id="savedEvent" hidden>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path pathLength="1" d="m8 12 3 3 5-6"/></svg>
+            <span id="savedName" role="status"></span>
+            <span id="savedDuration"></span>
+            <button type="button" id="undoEvent">Annulla</button>
+          </div>
           <div id="lastRecord" aria-live="polite"></div>
           <button type="button" id="recoverDay" aria-haspopup="dialog" disabled>Recupera giornata</button>
         </section>
@@ -262,12 +268,13 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
   <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-day.js?v=129"></script>
+  <script src="js/pages/home-feedback.js?v=1210"></script>
+  <script src="js/pages/home-day.js?v=1210"></script>
   <script src="js/pages/quick-order.js?v=128"></script>
   <script src="js/routines.js?v=126"></script>
   <script src="js/pages/day-recovery.js?v=127"></script>
-  <script src="js/pages/guide.js?v=125"></script>
-  <script src="js/pages/home.js?v=129"></script>
+  <script src="js/pages/guide.js?v=1210"></script>
+  <script src="js/pages/home.js?v=1210"></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
   <script src="js/reminder-engine.js?v=126"></script>
   <script src="js/reminders.js?v=126"></script>
