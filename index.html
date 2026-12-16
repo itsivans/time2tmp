@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="css/home.css?v=124">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
-  <link rel="stylesheet" href="css/recovery.css?v=126">
+  <link rel="stylesheet" href="css/recovery.css?v=127">
 </head>
 <body class="preauth">
   <div class="container">
@@ -203,10 +203,17 @@
           <datalist id="recoverNames"></datalist>
           <div id="recoverRows"></div>
           <button type="button" id="newRow">＋ Aggiungi riga</button>
+          <section id="nightEditor" hidden>
+            <h3 id="nightTitle"></h3>
+            <p id="nightHint"></p>
+            <div id="nightRows"></div>
+          </section>
+          <button type="button" id="newNightRow">＋ Dopo mezzanotte</button>
         </section>
         <section id="recoverPreview" hidden>
           <p>Controlla orari e pause. Le voci già registrate restano invariate. Le durate si ricalcolano in base alla nuova sequenza.</p>
           <ol></ol>
+          <button type="button" id="previewNightRow">＋ Dopo mezzanotte</button>
           <label class="chart-choice"><input type="checkbox" id="rememberDay"><span id="rememberLabel"></span></label>
         </section>
       </div>
@@ -232,7 +239,7 @@
   <script src="js/sessions.js?v=124"></script>
   <script src="js/pages/home-day.js?v=126"></script>
   <script src="js/routines.js?v=126"></script>
-  <script src="js/pages/day-recovery.js?v=126"></script>
+  <script src="js/pages/day-recovery.js?v=127"></script>
   <script src="js/pages/guide.js?v=125"></script>
   <script src="js/pages/home.js?v=126"></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">

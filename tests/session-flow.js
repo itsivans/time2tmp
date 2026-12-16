@@ -80,6 +80,26 @@ module.exports=async function sessionFlow(browser,base,savePreview) {
     }
     await screenshot('desktop');
     assert.equal(await page.evaluate(()=>[...fixtureStore.keys()].filter(k=>k.includes('/activities/')).length),data.length);
+    // Recover a late activity from the review screen, preserving the existing morning.
+    await page.setViewportSize({width:390,height:844});
+    await page.goto(base+'/index.html#recupera/2026-12-13');
+    await page.fill('#recoverRows input[type=time]','23:00');
+    await page.fill('#recoverRows input:not([type=time])','Lettura');
+    await page.selectOption('#recoverRows select','Study');
+    await click('#recoverSubmit');
+    await click('#previewNightRow');
+    await page.fill('#nightRows input[type=time]','08:00');
+    await page.fill('#nightRows input:not([type=time])','Trading');
+    await page.selectOption('#nightRows select','Work');
+    await click('#recoverSubmit');
+    assert.match(await text('#recoverStatus'),/14\/12.*08:00/);
+    await page.fill('#nightRows input[type=time]','02:00');
+    await click('#recoverSubmit');
+    assert.match(await text('#recoverPreview .night-split'),/23:00.*02:00.*13\/12.*1h.*14\/12.*2h/);
+    await click('#recoverSubmit');
+    await page.waitForSelector('#recoverDialog',{state:'hidden'});
+    const saved=await page.evaluate(()=>[...fixtureStore.values()].filter(r=>r.timestamp).map(r=>r.timestamp).sort());
+    assert.deepEqual(saved,[...data.map(r=>r.timestamp),'2026-12-13T23:00:00','2026-12-14T02:00:00'].sort());
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 };

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-1.2.6-v24';
+const CACHE_NAME = 'time-1.2.7-v25';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'manifest.json', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
@@ -14,6 +14,7 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['css/recovery.css','js/pages/day-recovery.js'].map(file=>file+'?v=127'),
   ...['css/reminders.css','js/reminder-engine.js','js/reminders.js','js/pages/settings.js',
     'css/recovery.css','js/routines.js','js/pages/day-recovery.js','js/pages/home-day.js',
     'js/pages/calendar.js','js/pages/home.js'].map(file=>file+'?v=126'),
