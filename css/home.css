@@ -250,8 +250,35 @@ dialog input,dialog select { margin-top:4px; font-size:16px; }
 [data-theme="dark"] .template-chip.in  .tpl-name{ color:#22d47b; }
 [data-theme="dark"] .template-chip.out .tpl-name{ color:#ff4d6d; }
 
+/* The hint is decorative. Its border and star never take up layout space. */
+#templatesSection .template-chip.suggested {
+  --hint-gold:#ae7909;
+  position:relative;overflow:visible;border-color:var(--hint-gold);
+  box-shadow:inset 0 0 0 .5px var(--hint-gold),0 0 0 2px #c9a22720;
+}
+[data-theme="dark"] #templatesSection .template-chip.suggested {--hint-gold:#f3ca60}
+#templatesSection .template-chip.solo.suggested {background:#ffefba}
+[data-theme="dark"] #templatesSection .template-chip.solo.suggested {background:#463819}
+#templatesSection .suggested::after {
+  position:absolute;right:-5px;top:-7px;pointer-events:none;
+  content:"✦";border-radius:50%;width:17px;height:17px;
+  background:var(--card);color:var(--ink);font:18px/17px system-ui;text-align:center;
+}
+#templatesSection .suggested .ripple {visibility:hidden}
+@media(prefers-reduced-motion:no-preference) {
+  #templatesSection .hint-arrival {animation:hint-glow .56s ease-out}
+  #templatesSection .hint-arrival::after {animation:hint-star .34s ease-out}
+}
+@keyframes hint-glow {
+  45% {box-shadow:inset 0 0 0 .5px var(--hint-gold),0 0 0 4px #dca92842}
+}
+@keyframes hint-star {
+  from {opacity:0;transform:scale(.4) rotate(-30deg)}
+  70% {opacity:1;transform:scale(1.12) rotate(4deg)}
+}
 /* The check mark and undo control appear only after a confirmed write. */
 .template-chip.just-saved {outline:2px solid var(--brand);outline-offset:1px}
+#templatesSection:has(.suggested) .just-saved:not(:focus-visible) {outline:none}
 #savedEvent:not([hidden]) {
   display:flex;align-items:center;gap:7px;min-width:0;margin-top:8px;overflow:hidden;
   font-size:14px;line-height:1.35;color:var(--text);

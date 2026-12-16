@@ -1,4 +1,5 @@
 module.exports = [
+  'js/pages/quick-hints.js',
   'js/pages/home-feedback.js',
   'js/pages/quick-order.js',
   'index.html', 'manifest.json', 'service-worker.js',

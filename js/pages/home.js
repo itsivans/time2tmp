@@ -38,6 +38,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
     }
     function updateTimeRemaining() {
       HomeDay.refreshDay();
+      QuickHints.refresh();
       if (!customTime && document.activeElement !== $('#dateTime')) $('#dateTime').value = getLocalISODateTimeNow();
       renderClock();
     }
@@ -104,6 +105,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
             .get();
           if (auth.currentUser?.uid !== uid) return;
 
+          QuickHints.history(uid,snap.docs);
           snap.forEach(doc => {
             if (TimeData.isStart({...doc.data(),id:doc.id})) return;
             const activity = (doc.data().activity || '').trim();
@@ -228,6 +230,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       addBtn.className = 'template-add';
       addBtn.innerHTML = '<span>+</span> Aggiungi';
       unpairedRow.appendChild(addBtn);
+      QuickHints.refresh();
     }
 
     async function quickAddTemplate(chip, template) {
@@ -285,6 +288,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
       HomeFeedback.reset();
+      QuickHints.reset(user?.uid);
       addRateLimiter.reset();
       Guide.stop();
       QuickOrder.reset();

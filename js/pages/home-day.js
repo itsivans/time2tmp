@@ -320,6 +320,7 @@ const HomeDay = (() => {
             catch (_) { return []; }
           });
           render(scope,scope.rows,!initial);
+          QuickHints.today(uid,day,scope.rows);
         }
         if (snapshot.metadata?.hasPendingWrites) status('waiting','Invio in attesa');
         else if (!navigator.onLine) status('offline','Offline');
@@ -327,6 +328,7 @@ const HomeDay = (() => {
         else status('ready','Sincronizzato');
       }, () => {
         if (!current(scope)) return;
+        QuickHints.today(uid,day,[]);
         status('error','Errore di sincronizzazione');
         if (!list.children.length) $('#dayEmpty').textContent = 'Ricarica la pagina per riprovare.';
       });

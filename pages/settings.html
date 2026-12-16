@@ -430,6 +430,12 @@
     <section class="card" id="templates">
       <h2>⚡ Pulsanti rapidi</h2>
       <p class="help-text">Ogni pulsante registra il tag del tempo appena trascorso. <a href="../index.html#riordina">Riordina nella Home →</a></p>
+      <div class="checkbox-row">
+        <input type="checkbox" id="quickHints" aria-describedby="hintDetails">
+        <label for="quickHints">Suggerisci il prossimo pulsante</label>
+      </div>
+      <p class="help-text" id="hintDetails">La scintilla indica cosa registri di solito dopo l’ultima attività. Time confronta sul dispositivo fino a 200 voci recenti, distinguendo feriali e weekend. Servono almeno 5 precedenti simili e una frequenza del 70%, dando più peso alle abitudini recenti. Nessun inserimento automatico.</p>
+      <small id="hintStorage"></small>
       <div id="templatePairs"></div>
       <details id="pairEditor">
         <summary>Abbina IN e OUT</summary>
@@ -514,6 +520,6 @@
 <link rel="stylesheet" href="../css/reminders.css?v=126">
 <script src="../js/reminder-engine.js?v=126"></script>
 <script src="../js/reminders.js?v=126"></script>
-<script src="../js/pages/settings.js?v=128"></script>
+<script src="../js/pages/settings.js?v=1211"></script>
 </body>
 </html>
