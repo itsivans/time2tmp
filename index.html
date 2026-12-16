@@ -27,7 +27,7 @@
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=123">
 
-  <link rel="stylesheet" href="css/home.css?v=128">
+  <link rel="stylesheet" href="css/home.css?v=129">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
@@ -93,11 +93,11 @@
         <span id="daySync" role="status">Aggiornamento…</span>
       </div>
       <section class="summary" aria-label="Riepilogo di oggi">
-        <div><span>Tempo tracciato</span><strong id="trackedTime">—</strong><small id="intervalCount"></small></div>
-        <div><span>Ultima attività</span><strong id="dayLastTime">—</strong><small id="dayLastName"></small></div>
-        <div id="clockCard"><a id="clockLink" href="pages/settings.html#bedtime" aria-describedby="percentText"><span id="timeLabel">Tempo rimasto</span><strong id="timeLeft">—</strong></a>
-          <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
-          <small id="percentText"></small>
+        <div><span>Produttivo</span><strong id="productiveTime">—</strong><small id="productiveCount"></small></div>
+        <div><span>Spreco</span><strong id="wastedTime">—</strong><small id="wastedCount"></small></div>
+        <div id="clockCard"><a id="clockLink" href="pages/settings.html#bedtime" aria-describedby="clockHint"><span id="timeLabel">Rimangono</span><strong id="timeLeft">—</strong><small id="clockTarget"></small></a>
+          <div class="progress-bar" aria-hidden="true"><div class="fill" id="progressFill"></div></div>
+          <small id="clockHint"></small>
         </div>
       </section>
       <aside id="yesterdayNotice" hidden aria-label="Giornata da recuperare">
@@ -164,6 +164,10 @@
               <span id="chartScope" hidden></span>
             </summary>
             <div id="dayLegend"></div>
+            <div id="dayFacts">
+              <div>Tempo tracciato <b id="trackedTime"></b> · <span id="intervalCount"></span></div>
+              <div>Ultima attività <b id="dayLastTime"></b> · <span id="dayLastName"></span></div>
+            </div>
             <label class="chart-choice"><input type="checkbox" id="onlyColors"> Solo verde e rosso nella barra</label>
             <a href="pages/settings.html#tags">Gestisci le categorie →</a>
           </details>
@@ -258,12 +262,12 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12"></script>
   <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-day.js?v=128"></script>
+  <script src="js/pages/home-day.js?v=129"></script>
   <script src="js/pages/quick-order.js?v=128"></script>
   <script src="js/routines.js?v=126"></script>
   <script src="js/pages/day-recovery.js?v=127"></script>
   <script src="js/pages/guide.js?v=125"></script>
-  <script src="js/pages/home.js?v=128"></script>
+  <script src="js/pages/home.js?v=129"></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
   <script src="js/reminder-engine.js?v=126"></script>
   <script src="js/reminders.js?v=126"></script>

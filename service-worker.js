@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-1.2.8-v26';
+const CACHE_NAME = 'time-1.2.9-v27';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'js/pages/quick-order.js',
@@ -15,6 +15,7 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['css/home.css','js/pages/home-day.js','js/pages/home.js'].map(file=>file+'?v=129'),
   ...['css/home.css','js/pages/home-day.js','js/pages/home.js','js/pages/quick-order.js','js/pages/settings.js'].map(file=>file+'?v=128'),
   ...['css/recovery.css','js/pages/day-recovery.js'].map(file=>file+'?v=127'),
   ...['css/reminders.css','js/reminder-engine.js','js/reminders.js','js/pages/settings.js',

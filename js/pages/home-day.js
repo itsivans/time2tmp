@@ -84,8 +84,10 @@ const HomeDay = (() => {
     const hideNon=UserStorage.get('hideUnmanaged',scope.uid,false)===true;
     if(!hideNon)scope.reveal=false;
     const limited=hideNon && !scope.reveal;
+    $('#dayFacts').hidden=limited;
     let manageable=0;
     const categoryTimes=new Map();
+    const categoryCounts=new Map();
     list.replaceChildren();
     for (const row of rows) {
       if (TimeData.isStart(row) && (limited || (row.timestamp.slice(11,16)==='00:00' && rows.length>1))) continue;
@@ -95,6 +97,7 @@ const HomeDay = (() => {
       if(category!=='non')manageable+=ms||0;
       if (ms) {
         categoryTimes.set(category,(categoryTimes.get(category)||0)+ms);
+        categoryCounts.set(category,(categoryCounts.get(category)||0)+1);
         if (!filtered || category==='good' || category==='bad') {
           const bar = element('span');
           bar.style.flexGrow = String(ms);
@@ -146,6 +149,10 @@ const HomeDay = (() => {
       $('#dayEmpty').textContent='Nessuna attività gestibile registrata finora.';
     }
     $('#dayColors').hidden=!categoryTimes.size;
+    for (const [category,prefix] of [['good','productive'],['bad','wasted']]) {
+      $('#'+prefix+'Time').textContent=duration(categoryTimes.get(category)||0);
+      $('#'+prefix+'Count').textContent=(categoryCounts.get(category)||0)+' attività';
+    }
     const shown=(categoryTimes.get('good')||0)+(categoryTimes.get('bad')||0);
     $('#chartScope').hidden=!filtered;
     $('#chartScope').textContent=shown?'Verde e rosso · '+duration(shown):'Ancora nessun intervallo verde o rosso';
@@ -245,6 +252,8 @@ const HomeDay = (() => {
     $('#dayColors').open=false;
     $('#trackedTime').textContent = $('#dayLastTime').textContent = '—';
     $('#intervalCount').textContent = $('#dayLastName').textContent = '';
+    $('#productiveTime').textContent=$('#wastedTime').textContent='—';
+    $('#productiveCount').textContent=$('#wastedCount').textContent='';
     $('#dayEmpty').hidden = false;
     $('#dayEmpty').textContent = 'Caricamento…';
     status('loading', 'Aggiornamento…');

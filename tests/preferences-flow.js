@@ -82,6 +82,10 @@ module.exports = async function preferencesFlow(browser,base,preview) {
       ['13:00','Pausa','Other'],['15:00','Valorant','Gaming']].map(([time,activity,tag])=>({timestamp:'2026-12-14T'+time,activity,tag}));
     await go('/index.html');
     assert.equal(await page.locator('#timeLeft').innerText(),'6h');
+    assert.equal(await page.locator('#timeLabel').innerText(),'Rimangono');
+    assert.equal(await page.locator('#clockTarget').innerText(),'Letto · 23:00');
+    assert.equal(await page.locator('#productiveTime').innerText(),'3h');
+    assert.equal(await page.locator('#wastedTime').innerText(),'2h');
     assert.equal(await page.locator('#firstSteps').isVisible(),false);
     assert.equal(await page.locator('.template-chip.in .tpl-name').innerText(),'At Work');
     assert.equal(await page.locator('.template-chip.out .tpl-name').innerText(),'Left Work');
@@ -100,6 +104,9 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     const after=await colors();
     assert.equal(after[2],after[4]);
     assert.notEqual(before[4],after[4]);
+    assert.equal(await page.locator('#productiveTime').innerText(),'5h');
+    assert.equal(await page.locator('#productiveCount').innerText(),'2 attività');
+    assert.equal(await page.locator('#wastedTime').innerText(),'0m');
     for(const width of [320,375,390,860,1024]){
       await page.setViewportSize({width,height:844});
       assert.ok(await page.evaluate(()=>['#clockLink','#clockCard','#timeLabel','#dayColors','.top-tools'].every(s=>{
@@ -109,7 +116,8 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     }
     await setTime('2026-12-14T23:15:00');
     assert.equal(await page.locator('#timeLeft').innerText(),'15m');
-    assert.equal(await page.locator('#timeLabel').innerText(),'Oltre le 23:00');
+    assert.equal(await page.locator('#timeLabel').innerText(),'In ritardo');
+    assert.equal(await page.locator('#clockTarget').innerText(),'Letto · 23:00');
     await setTime('2026-12-15T00:30:00');
     assert.equal(await page.locator('#timeLeft').innerText(),'1h 30m');
     assert.equal(await page.locator('#trackedTime').innerText(),'0m');
@@ -119,7 +127,7 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     });
     await page.waitForFunction(()=>document.querySelector('#timeLeft').textContent==='22h 30m');
     await page.evaluate(()=>fixtureSwitchUser('new-user'));
-    await page.waitForFunction(()=>document.querySelector('#timeLabel').textContent==='Tempo rimasto');
+    await page.waitForFunction(()=>document.querySelector('#clockTarget').textContent==='A mezzanotte');
     assert.ok(await page.locator('#firstSteps').isVisible());
     await click('#dismissGuide');
     assert.equal(await page.locator('#firstSteps').isVisible(),false);
@@ -140,9 +148,10 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.match(await page.locator('#bedtimeStatus').innerText(),/solo in questa sessione/);
     assert.deepEqual(await read(),settings);
     await go('/index.html');
-    assert.equal(await page.locator('#timeLabel').innerText(),'Oltre le 22:15');
+    assert.equal(await page.locator('#timeLabel').innerText(),'In ritardo');
+    assert.equal(await page.locator('#clockTarget').innerText(),'Letto · 22:15');
     await page.evaluate(()=>fixtureSwitchUser('new-user'));
-    await page.waitForFunction(()=>document.querySelector('#timeLabel').textContent==='Tempo rimasto');
+    await page.waitForFunction(()=>document.querySelector('#clockTarget').textContent==='A mezzanotte');
     await go('/pages/settings.html#bedtime');
     assert.equal(await page.locator('#bedtimeInput').inputValue(),'22:15');
     assert.deepEqual(await read(),settings);

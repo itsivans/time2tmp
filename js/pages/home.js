@@ -28,12 +28,13 @@ $('#trustedDevice').checked = UserStorage.trusted();
       const {value:bedtime}=SettingsService.getBedtime();
       const {minutes,percent,configured,late}=TimeData.timeRemaining(new Date(),bedtime,HomeDay.lastWake());
       const hours=Math.floor(minutes/60);
-      $('#timeLabel').textContent=!configured?'Tempo rimasto':(late?'Oltre le ':'A letto alle ')+bedtime;
+      $('#timeLabel').textContent=late && minutes>0?'In ritardo':'Rimangono';
+      $('#clockTarget').textContent=configured?'Letto · '+bedtime:'A mezzanotte';
       const duration=[hours?hours+'h':'',minutes%60 || !hours?minutes%60+'m':''].filter(Boolean).join(' ');
       $('#timeLeft').textContent=configured && !minutes?'È ora':duration;
       $('#clockCard').classList.toggle('late',late && minutes>0);
       $('#progressFill').style.width=percent+'%';
-      $('#percentText').textContent=configured?'Modifica l’orario di sonno':'Imposta l’orario di sonno';
+      $('#clockHint').textContent=configured?'Modifica l’orario di sonno':'Imposta l’orario di sonno';
     }
     function updateTimeRemaining() {
       HomeDay.refreshDay();
