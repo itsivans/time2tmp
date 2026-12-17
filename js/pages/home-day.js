@@ -91,6 +91,7 @@ const HomeDay = (() => {
     let manageable=0;
     const categoryTimes=new Map();
     const categoryCounts=new Map();
+    const edits=new Map();
     list.replaceChildren();
     for (const row of rows) {
       if (TimeData.isStart(row) && (limited || (row.timestamp.slice(11,16)==='00:00' && rows.length>1))) continue;
@@ -144,6 +145,7 @@ const HomeDay = (() => {
       button.setAttribute('aria-label', 'Modifica ' + row.activity + ' delle ' + time.textContent);
       button.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>';
       button.addEventListener('click', () => openEdit(scope, row));
+      edits.set(row.id,button);
       item.append(event, button);
       // Only the list is newest first. The chart and interval calculations stay chronological.
       list.prepend(item);
@@ -173,6 +175,7 @@ const HomeDay = (() => {
       line.append(dot,element('span',name),element('strong',duration(categoryTimes.get(category))));
       legend.append(line);
     }
+    HomeDial.render(scope,segments,edits,duration);
     HomeFeedback.play(before);
   }
 
@@ -245,6 +248,7 @@ const HomeDay = (() => {
   };
 
   function stop() {
+    HomeDial.reset();
     clearTimeout(dismissTimer);
     notice.hidden=undo.hidden=$('#dayScope').hidden=true;
     $('#recoverDay').hidden=false;

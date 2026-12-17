@@ -67,6 +67,7 @@ const server = http.createServer((request,response) => {
     assert.equal(await page.evaluate(()=>window.__securityProbe),undefined);checks++;
     await page.locator('#cspProof').evaluate(element=>element.remove());
     await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===4);
+    await page.locator('#dayMore').click();
     assert.deepEqual(await page.locator('#timeline li time').allTextContents(),['12:30','11:10','09:40','08:00']);checks++;
     assert.deepEqual(await page.locator('#dayChart span').evaluateAll(bars=>bars.map(bar=>bar.dataset.eventId)),['a','b','c','d']);checks++;
     assert.equal(await page.locator('#trackedTime').innerText(),'12h 30m');checks++;

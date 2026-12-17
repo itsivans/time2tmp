@@ -8,7 +8,7 @@ const HomeFeedback=(()=>{
   let generation=0, sequence=0, current=null, timer;
 
   function motion(node,frames,duration,delay=0) {
-    if(reduced.matches || document.hidden || !node?.animate)return;
+    if(reduced.matches || document.body.classList.contains('home-still') || document.hidden || !node?.animate)return;
     return node.animate(frames,{duration,delay,fill:'backwards',easing:'cubic-bezier(.18,.8,.24,1)'});
   }
   function hide() {
@@ -112,7 +112,7 @@ const HomeFeedback=(()=>{
   // Capture the positions before a data change. Ignore the first load,
   // metadata-only snapshots and ordinary redraws of the same view.
   function capture() {
-    if(reduced.matches || document.hidden || !list.animate)return null;
+    if(list.hidden || reduced.matches || document.body.classList.contains('home-still') || document.hidden || !list.animate)return null;
     const positions=new Map();
     for(const node of list.querySelectorAll('li')) {
       positions.set(node.dataset.eventId,{node,top:node.offsetTop});

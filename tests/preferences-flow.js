@@ -105,6 +105,7 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.equal(before[0],before[1]);
     assert.equal(new Set(before).size,4);
     await snap('home');
+    await click('#listMode');
     await click('#dayColors summary');
     assert.equal(await page.locator('#dayLegend div').count(),4);
     await snap('legend');

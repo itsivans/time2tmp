@@ -1,6 +1,7 @@
-const CACHE_NAME = 'time-1.2.13-v31';
+const CACHE_NAME = 'time-1.2.14-v32';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
+  'css/home-dashboard.css','js/week-summary.js','js/pages/home-dial.js','js/pages/home-week.js',
   'js/pages/home-start.js',
   'js/pages/quick-hints.js',
   'js/pages/home-feedback.js',
@@ -18,6 +19,9 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['css/home-dashboard.css','js/week-summary.js','js/pages/home-dial.js','js/pages/home-week.js',
+    'js/pages/home.js','js/pages/home-start.js','js/pages/home-feedback.js','js/pages/home-day.js',
+    'js/pages/settings.js'].map(file=>file+'?v=1214'),
   ...['css/home.css','css/shared.css','js/pages/home-start.js','js/pages/home-day.js','js/pages/home.js',
     'js/settings-service.js','js/sessions.js','js/pages/calendar.js','js/pages/statistics.js',
     'js/pages/wrapped.js'].map(file=>file+'?v=1213'),

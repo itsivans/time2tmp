@@ -11,7 +11,15 @@ const languageSelect = $('#languageSelect');
 let currentUid = null;
 const hideUnmanaged=$('#hideUnmanaged');
 const quickHints=$('#quickHints');
+const homeOptions=['showFocus','dailyInsights','lineIcons','homeMotion'];
+for(const name of homeOptions){
+  const control=$('#'+name);
+  control.onchange=()=>{
+    if(currentUid&&auth.currentUser?.uid===currentUid)UserStorage.set(name,currentUid,control.checked);
+  };
+}
 function loadHomeOptions() {
+  for(const name of homeOptions)$('#'+name).checked=!!currentUid && UserStorage.get(name,currentUid,true)!==false;
   hideUnmanaged.checked=!!currentUid && UserStorage.get('hideUnmanaged',currentUid,false)===true;
   quickHints.checked=!!currentUid && UserStorage.get('quickHints',currentUid,true)!==false;
   $('#filterStorage').textContent=$('#hintStorage').textContent=UserStorage.trusted()?'Preferenza su questo dispositivo fino al logout.':'Preferenza valida per questa sessione.';
@@ -23,7 +31,7 @@ quickHints.onchange=()=>{
   if(currentUid && auth.currentUser?.uid===currentUid)UserStorage.set('quickHints',currentUid,quickHints.checked);
 };
 window.addEventListener('pageshow',loadHomeOptions);
-window.addEventListener('storage',e=>{if(e.key?.endsWith(':hideUnmanaged') || e.key?.endsWith(':quickHints'))loadHomeOptions();});
+window.addEventListener('storage',e=>{if([...homeOptions,'hideUnmanaged','quickHints'].some(k=>e.key?.endsWith(':'+k)))loadHomeOptions();});
 
 // Initialize network detection (online/offline indicator)
 initNetworkDetection();

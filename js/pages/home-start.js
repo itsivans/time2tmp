@@ -22,7 +22,7 @@ const HomeStart = (() => {
     const start = logo.getBoundingClientRect();
     body.classList.remove('preauth');
     try { storage?.setItem(key, today); } catch { /* Private browsing. */ }
-    if (!start.width || document.hidden || !logo.animate ||
+    if (!start.width || body.classList.contains('home-still') || document.hidden || !logo.animate ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     // Animate the visible header itself. No overlay or timer blocks input.

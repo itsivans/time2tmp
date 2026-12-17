@@ -33,6 +33,7 @@ module.exports=async function sessionFlow(browser,base,savePreview) {
   try {
     await page.clock.setFixedTime(new Date('2026-12-14T15:28:00+01:00'));
     await page.goto(base+'/index.html',{waitUntil:'networkidle'});
+    await click('#listMode');
     await page.locator('#timeline em').waitFor();
     assert.ok(await page.locator('#timeline .t-token use').first().evaluate(icon=>icon.getBBox().width>0));
     assert.equal(await text('#trackedTime'),'15h');

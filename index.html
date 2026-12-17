@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://time-ff7ed.firebaseapp.com; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="js/pretheme.js"></script>
-<script src="js/pages/home-start.js?v=1213"></script>
+<script src="js/pages/home-start.js?v=1214"></script>
   <title>Activity Tracker — Accesso</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <link rel="manifest" href="manifest.json">
@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
+  <link rel="stylesheet" href="css/home-dashboard.css?v=1214">
 </head>
 <body class="preauth">
   <div class="container">
@@ -127,6 +128,7 @@
         <button id="ongoingDismiss" type="button" aria-label="Nascondi promemoria">×</button>
       </aside>
       <div class="home-grid">
+        <div class="home-left">
         <section class="card composer" inert aria-busy="true">
           <div class="templates-section" id="templatesSection">
             <div class="templates-header">
@@ -169,12 +171,54 @@
           <button type="button" id="recoverDay" aria-haspopup="dialog" disabled>Recupera giornata</button>
         </section>
 
+        <section id="weekCard" class="card" hidden aria-label="Focus e tendenze">
+          <details id="weeklyFocus">
+            <summary>
+              <span class="week-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Focus settimanale<span class="week-arrow"></span></span>
+              <span id="focusPrompt">Scegli un’attività o un tag</span>
+              <span id="focusResult" hidden>
+                <span class="week-progress"><strong id="focusName"></strong><span><b id="focusDone"></b> / <span id="focusTarget"></span></span></span>
+                <span class="week-meter"><i></i></span>
+              </span>
+            </summary>
+            <form id="focusForm">
+              <small id="focusStatus"></small>
+              <label>Attività o tag<select id="focusChoice" required></select></label>
+              <div class="week-line"><span>Obiettivo</span><button type="button" id="focusMinus" aria-label="Riduci di mezz’ora">−</button><output id="focusAmount"></output><button type="button" id="focusPlus" aria-label="Aumenta di mezz’ora">+</button></div>
+              <small id="weekNote"></small>
+              <div class="week-line"><button type="button" id="focusClear">Rimuovi</button><button type="submit" class="primary">Salva focus</button></div>
+            </form>
+          </details>
+          <details id="dailyInsight" hidden>
+            <summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 3Q11 11 19 12Q11 13 10 21Q9 13 1 12Q9 11 10 3ZM19 2V8M16 5H22"/></svg><span id="insightText"></span><span class="week-arrow"></span></summary>
+            <div id="insightDetail"></div>
+          </details>
+        </section>
+        </div>
         <section class="card journal sessions" aria-labelledby="journalTitle">
           <div class="templates-header">
             <h2 id="journalTitle">La tua giornata</h2>
-            <a href="pages/calendar.html">Calendario</a>
+            <div class="day-tools">
+              <a href="pages/calendar.html" aria-label="Calendario" title="Calendario"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="assets/icons/sessions.svg#calendar-days"/></svg></a>
+              <div id="daySwitch" role="group" aria-label="Vista giornata" hidden>
+                <button id="dialMode" type="button" aria-label="Quadrante" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons/sessions.svg#clock-3"/></svg></button>
+                <button id="listMode" type="button" aria-label="Elenco" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H4M8 6H21M3 12H4M8 12H21M3 18H4M8 18H21"/></svg></button>
+              </div>
+            </div>
           </div>
           <div id="dayScope" hidden><span id="scopeLabel"></span><button type="button" id="toggleDayScope"></button></div>
+          <div id="dayDial" hidden>
+            <div class="dial-orbit">
+              <button type="button" id="dialPrev" aria-label="Attività precedente">‹</button>
+              <div class="dial-face">
+                <svg id="clockWheel" role="img" aria-label="Giornata in senso orario da mezzanotte. Il punto oro indica l’ora attuale." viewBox="0 0 240 240"></svg>
+                <button id="dialCenter" type="button" aria-haspopup="dialog"><span></span><b></b><small></small></button>
+              </div>
+              <button type="button" id="dialNext" aria-label="Attività successiva">›</button>
+            </div>
+            <div id="dialItems"></div>
+            <button type="button" id="dayMore"></button>
+          </div>
           <details id="dayColors" hidden>
             <summary aria-label="Mostra le categorie della giornata">
               <span id="dayChart" aria-hidden="true"></span>
@@ -280,15 +324,18 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12" defer></script>
   <script src="js/sessions.js?v=1213" defer></script>
-  <script src="js/pages/home-feedback.js?v=1210" defer></script>
+  <script src="js/pages/home-feedback.js?v=1214" defer></script>
   <script src="js/reminder-engine.js?v=126" defer></script>
   <script src="js/routines.js?v=126" defer></script>
   <script src="js/pages/quick-hints.js?v=1211" defer></script>
-  <script src="js/pages/home-day.js?v=1213" defer></script>
+  <script src="js/week-summary.js?v=1214" defer></script>
+  <script src="js/pages/home-week.js?v=1214" defer></script>
+  <script src="js/pages/home-dial.js?v=1214" defer></script>
+  <script src="js/pages/home-day.js?v=1214" defer></script>
   <script src="js/pages/quick-order.js?v=128" defer></script>
   <script src="js/pages/day-recovery.js?v=127" defer></script>
   <script src="js/pages/guide.js?v=1210" defer></script>
-  <script src="js/pages/home.js?v=1213" defer></script>
+  <script src="js/pages/home.js?v=1214" defer></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
   <script src="js/reminders.js?v=126" defer></script>
 </body>

@@ -1,4 +1,5 @@
 module.exports = [
+  'css/home-dashboard.css','js/week-summary.js','js/pages/home-dial.js','js/pages/home-week.js',
   'js/pages/home-start.js',
   'js/pages/quick-hints.js',
   'js/pages/home-feedback.js',

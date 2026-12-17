@@ -38,6 +38,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
     }
     function updateTimeRemaining() {
       HomeDay.refreshDay();
+      HomeDial.tick();
+      HomeWeek.refresh();
       QuickHints.refresh();
       if (!customTime && document.activeElement !== $('#dateTime')) $('#dateTime').value = getLocalISODateTimeNow();
       renderClock();
@@ -72,8 +74,18 @@ $('#trustedDevice').checked = UserStorage.trusted();
       populateTagDropdown();
       renderTemplates();
       HomeDay.refreshCategories();
+      HomeWeek.refresh();
       renderClock();
     }
+    function applyHomeOptions() {
+      const uid=auth.currentUser?.uid;
+      document.body.classList.toggle('home-still',!!uid && UserStorage.get('homeMotion',uid,true)===false);
+    }
+    window.addEventListener('pageshow',applyHomeOptions);
+    window.addEventListener('storage',e=>{
+      if(e.key?.endsWith(':homeMotion'))applyHomeOptions();
+      if(e.key?.endsWith(':lineIcons')&&auth.currentUser&&SettingsService.getCachedSettings())renderTemplates();
+    });
 
     function updateWho(user){
       const nick = loadNick().trim();
@@ -95,29 +107,16 @@ $('#trustedDevice').checked = UserStorage.trusted();
     const activityCounts = new Map(); // activity -> count
     const MIN_COUNT = 2; // Only show activities used at least this many times
 
-    async function loadActivitySuggestions(uid) {
+    function updateActivitySuggestions(uid,docs) {
       activityCounts.clear();
-      await safeFirebaseCall(
-        async () => {
-          const snap = await db.collection(`users/${uid}/activities`)
-            .orderBy('timestamp', 'desc')
-            .limit(200)
-            .get();
-          if (auth.currentUser?.uid !== uid) return;
-
-          QuickHints.history(uid,snap.docs);
-          snap.forEach(doc => {
-            if (TimeData.isStart({...doc.data(),id:doc.id})) return;
-            const activity = (doc.data().activity || '').trim();
-            if (activity) {
-              activityCounts.set(activity, (activityCounts.get(activity) || 0) + 1);
-            }
-          });
-
-          updateSuggestionsDatalist();
-        },
-        'Errore caricamento suggerimenti'
-      );
+      QuickHints.history(uid,docs);
+      for(const doc of docs){
+        const row=doc.data();
+        if(TimeData.isStart({...row,id:doc.id})||typeof row.activity!=='string')continue;
+        const name=row.activity.trim();
+        if(name)activityCounts.set(name,(activityCounts.get(name)||0)+1);
+      }
+      updateSuggestionsDatalist();
     }
 
     function updateSuggestionsDatalist() {
@@ -136,14 +135,6 @@ $('#trustedDevice').checked = UserStorage.trusted();
         option.value = activity;
         datalist.appendChild(option);
       });
-    }
-
-    function addActivitySuggestion(activity) {
-      const trimmed = (activity || '').trim();
-      if (trimmed) {
-        activityCounts.set(trimmed, (activityCounts.get(trimmed) || 0) + 1);
-        updateSuggestionsDatalist();
-      }
     }
 
     /* ===== Tag Dropdown (from SettingsService) ===== */
@@ -166,6 +157,20 @@ $('#trustedDevice').checked = UserStorage.trusted();
     }
 
     /* ===== Quick Templates ===== */
+    const iconsByName=new Map([
+      ['cinese','book-open'],['chinese','book-open'],['trading','chart-no-axes-combined'],
+      ['crypto','chart-no-axes-combined'],['gaming','gamepad-2'],['palestra','dumbbell'],
+      ['lavoro','briefcase-business'],['food','utensils'],['cena','utensils'],['casa','house']
+    ]);
+    const iconsBySlot=new Map([['home','house'],['leave','house'],['in','briefcase-business'],
+      ['out','briefcase-business'],['gym','dumbbell'],['gymEnd','dumbbell'],['wake','moon-star']]);
+    function quickIcon(tpl) {
+      // Only presentation changes. Keep unrecognized custom symbols as entered.
+      const icon=iconsByName.get(tpl.name.trim().toLowerCase())||iconsBySlot.get(Routines.slot(tpl));
+      if(icon && UserStorage.get('lineIcons',auth.currentUser.uid,true)!==false)
+        return '<svg class="quick-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons/sessions.svg#'+icon+'"/></svg>';
+      return '<span class="emoji">'+escapeHtml(tpl.emoji||'📌')+'</span>';
+    }
 
     function makeTemplateChip(tpl, type) {
       const chip = document.createElement('button');
@@ -181,7 +186,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
       chip.innerHTML = `
         ${dotHtml}
-        <span class="emoji">${escapeHtml(tpl.emoji || '📌')}</span>
+        ${quickIcon(tpl)}
         <span class="tpl-name">${escapeHtml(tpl.name)}</span>
       `;
       chip.onclick = () => quickAddTemplate(chip, tpl);
@@ -262,14 +267,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       const request=HomeFeedback.request(uid);
       const ref=await safeFirebaseCall(()=>Guide.save(uid,record),'Errore nel salvataggio');
       if(!ref || !request.active())return ref;
-      addActivitySuggestion(record.activity);
-      HomeFeedback.saved(request,ref,record,chip,()=>{
-        const count=activityCounts.get(record.activity)||0;
-        if(count>1)activityCounts.set(record.activity,count-1);
-        else activityCounts.delete(record.activity);
-        updateSuggestionsDatalist();
-        addRateLimiter.reset();
-      });
+      HomeFeedback.saved(request,ref,record,chip,()=>addRateLimiter.reset());
       return ref;
     }
 
@@ -286,11 +284,13 @@ $('#trustedDevice').checked = UserStorage.trusted();
     /* ===== Auth State ===== */
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
+      applyHomeOptions();
       appBox.inert=true;
       appBox.classList.add('pending-preferences');
       $('.composer').inert=true;
       $('.composer').setAttribute('aria-busy','true');
       HomeFeedback.reset();
+      HomeWeek.reset();
       QuickHints.reset(user?.uid);
       addRateLimiter.reset();
       Guide.stop();
@@ -344,7 +344,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
         // History is optional. Never hold the quick buttons behind its 200-row query.
         const preferences=SettingsService.loadSettings(user.uid, refreshPreferences);
-        void loadActivitySuggestions(user.uid);
+        HomeWeek.start(user.uid,docs=>updateActivitySuggestions(user.uid,docs));
         await preferences;
         if (auth.currentUser?.uid !== user.uid) return;
         refreshPreferences();
