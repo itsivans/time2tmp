@@ -67,6 +67,8 @@ const server = http.createServer((request,response) => {
     assert.equal(await page.evaluate(()=>window.__securityProbe),undefined);checks++;
     await page.locator('#cspProof').evaluate(element=>element.remove());
     await page.waitForFunction(()=>document.querySelectorAll('#timeline li').length===4);
+    assert.deepEqual(await page.locator('#timeline li time').allTextContents(),['12:30','11:10','09:40','08:00']);checks++;
+    assert.deepEqual(await page.locator('#dayChart span').evaluateAll(bars=>bars.map(bar=>bar.dataset.eventId)),['a','b','c','d']);checks++;
     assert.equal(await page.locator('#trackedTime').innerText(),'12h 30m');checks++;
     assert.equal(await page.locator('#timeline img').count(),0);checks++;
     for(const width of [320,390,768,1024,1440]){
@@ -78,13 +80,14 @@ const server = http.createServer((request,response) => {
     await page.locator('#themeBtn').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');checks++;
     await page.locator('#themeBtn').click();
-    await page.locator('#timeline button').last().click();
+    const editLatest=page.locator('#timeline li .edit-record').first();
+    await editLatest.click();
     await page.locator('#editActivity').fill('Correzione');
     await page.locator('#editTime').fill('13:00');
     await page.locator('#saveEdit').click();
     await page.waitForFunction(()=>document.querySelector('#trackedTime').textContent==='13h');
     assert.equal(await page.evaluate(()=>fixtureStore.get('users/test-user/activities/d').activity),'Correzione');checks++;
-    await page.locator('#timeline button').last().click();
+    await editLatest.click();
     await page.evaluate(()=>{fixtureStore.get('users/test-user/activities/d').activity='Da altro dispositivo';fixtureNotify();});
     await page.locator('#saveEdit').click();
     await page.getByText('La registrazione è cambiata.',{exact:false}).waitFor();
@@ -104,7 +107,7 @@ const server = http.createServer((request,response) => {
     await page.waitForFunction(()=>[...fixtureStore.values()].some(value=>value.direction==='in'));
     assert.ok(await page.evaluate(()=>[...fixtureStore.values()].some(value=>value.direction==='in' && value.location==='casa')));checks++;
     await page.waitForFunction(()=>document.querySelector('#dayLastTime').textContent==='14:34');
-    await page.locator('#timeline button').last().click();
+    await editLatest.click();
     await page.locator('#editActivity').fill('Ingresso casa');
     await page.locator('#saveEdit').click();
     await page.waitForFunction(()=>document.querySelector('#dayLastName').textContent==='Ingresso casa');

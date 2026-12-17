@@ -144,7 +144,8 @@ const HomeDay = (() => {
       button.innerHTML = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>';
       button.addEventListener('click', () => openEdit(scope, row));
       item.append(event, button);
-      list.append(item);
+      // Only the list is newest first. The chart and interval calculations stay chronological.
+      list.prepend(item);
     }
     $('#dayScope').hidden=!hideNon || !rows.length;
     $('#scopeLabel').textContent='Tempo gestibile · '+duration(manageable);
