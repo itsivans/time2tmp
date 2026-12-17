@@ -12,6 +12,7 @@ const actCache = new Map();       // Month plus the first closing event on the f
 const noteCache = new Map();      // "YYYY-MM-DD" -> "content"
 const noteDaysCache = new Map();  // "YYYY-MM" -> Set<"YYYY-MM-DD"> (days with notes)
 let noteTimer = null;
+let monthPreferences;
 
 /* ===== Firestore helpers ===== */
 function actCol(uid){ return db.collection(`users/${uid}/activities`); }
@@ -84,19 +85,26 @@ function calcDayHealth(dateStr){
 /* ===== Render Calendar Grid ===== */
 async function renderCalendar(){
   const uid = currentUid;
+  if(!uid || auth.currentUser?.uid!==uid)return;
   const y = viewMonth.getFullYear();
   const m = viewMonth.getMonth(); // 0-based
   const monthKey = `${y}-${String(m+1).padStart(2,'0')}`;
 
   $('#monthLabel').textContent = `${MONTHS_IT[m]} ${y}`;
 
-  showLoading('Caricamento...');
+  const grid = $('#calDays');
+  if(!actCache.has(monthKey) || !noteDaysCache.has(monthKey)){
+    const cells=Math.ceil((new Date(y,m,1).getDay()+new Date(y,m+1,0).getDate())/7)*7;
+    grid.setAttribute('aria-busy','true');
+    grid.replaceChildren(...Array.from({length:cells},()=>document.createElement('i')));
+  }
   const [activities, noteDays] = await Promise.all([
     loadMonthActivities(monthKey),
-    loadMonthNoteDays(monthKey)
+    loadMonthNoteDays(monthKey),
+    monthPreferences
   ]);
-  hideLoading();
-  if(uid !== currentUid || viewMonth.getFullYear() !== y || viewMonth.getMonth() !== m) return;
+  if(uid !== currentUid || auth.currentUser?.uid!==uid || viewMonth.getFullYear() !== y || viewMonth.getMonth() !== m) return;
+  grid.removeAttribute('aria-busy');
 
   // Build a Set of dates with activities
   const actDays = new Set();
@@ -106,7 +114,6 @@ async function renderCalendar(){
   const daysInMonth = new Date(y, m+1, 0).getDate();
   const today = todayYMD();
 
-  const grid = $('#calDays');
   grid.innerHTML = '';
 
   // Previous month trailing days
@@ -192,7 +199,7 @@ async function selectDay(dateStr){
   await loadDayNote(dateStr);
 
   // Scroll to detail
-  panel.scrollIntoView({behavior:'smooth', block:'nearest'});
+  if(selectedDate===dateStr)panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth', block:'nearest'});
 }
 
 /* ===== Render Activities for Selected Day ===== */
@@ -214,9 +221,10 @@ function renderDayActivities(dateStr){
   }
 
   list.innerHTML = '';
-  dayActs.forEach(act=>{
+  dayActs.forEach((act,index)=>{
     const item = document.createElement('div');
     item.className = 'act-item';
+    item.style.setProperty('--arrival',Math.min(index,5)*24+'ms');
 
     const time = document.createElement('span');
     time.className = 'act-time';
@@ -668,6 +676,8 @@ auth.onAuthStateChanged(async u=>{
   noteLoadVersion++;
   selectedDate = null;
   actCache.clear(); noteCache.clear(); noteDaysCache.clear();
+  $('#dayDetail').classList.add('hidden');
+  $('#calDays').replaceChildren();
   noteDrafts.clear();
   SettingsService.cleanupSettings();
   if(!u){ currentUid = null; location.href='../index.html'; return; }
@@ -681,15 +691,14 @@ auth.onAuthStateChanged(async u=>{
   }
   $('#userLabel').textContent = u.email || u.uid;
 
-  await SettingsService.loadSettings(u.uid);
-  if(auth.currentUser?.uid !== u.uid) return;
+  monthPreferences=SettingsService.loadSettings(u.uid);
 
-  viewMonth = new Date();
+  const initialMonth = viewMonth = new Date();
   await renderCalendar();
   if(auth.currentUser?.uid !== u.uid) return;
 
   // Select today by default
-  selectDay(todayYMD());
+  if(!selectedDate && viewMonth===initialMonth) selectDay(todayYMD());
 
   setupNoteAutoSave();
   for(const [date, content] of noteDrafts) void saveDayNote(date, content, u.uid);
@@ -698,9 +707,11 @@ auth.onAuthStateChanged(async u=>{
 $('#prevMonth').addEventListener('click', ()=> navMonth(-1));
 $('#nextMonth').addEventListener('click', ()=> navMonth(1));
 $('#todayBtn').addEventListener('click', ()=>{
-  viewMonth = new Date();
+  const targetMonth = viewMonth = new Date();
   selectedDate = todayYMD();
-  renderCalendar().then(()=> selectDay(todayYMD()));
+  renderCalendar().then(()=>{
+    if(currentUid && viewMonth===targetMonth && selectedDate===todayYMD()) selectDay(selectedDate);
+  });
 });
 
 initUIEnhancements({

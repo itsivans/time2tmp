@@ -22,12 +22,16 @@
 <script src="../js/config.js"></script>
 <script src="../js/utils.js?v=122"></script>
 <script src="../js/theme.js"></script>
-<script src="../js/settings-service.js?v=123"></script>
+<script src="../js/settings-service.js?v=1213"></script>
 
 <!-- Shared Styles -->
-<link rel="stylesheet" href="../css/shared.css?v=123">
+<link rel="stylesheet" href="../css/shared.css?v=1213">
 
 <style>
+  #loading {display:inline-flex;min-width:22px;align-items:center}
+  .chip b {display:inline-grid;position:relative;font-variant-numeric:tabular-nums}
+  .chip b .metric-label {opacity:0}
+  .chip b .metric-label + span {position:absolute}
   /* ===== Theme Overrides for Statistics (Warm Gold) ===== */
   :root, :root[data-theme="light"]{
     --bg:#fafaf8; --text:#2c2c2c; --muted:#777; --line:#e8e4d8; --card:#ffffff;
@@ -226,7 +230,7 @@
         <button id="perApply">Applica</button>
       </div>
       <div class="t-filters" id="sessionFilters" role="group" aria-label="Tag nel periodo"></div>
-      <div id="sessionResults" aria-live="polite">Caricamento…</div>
+      <div id="sessionResults" aria-live="polite"><span class="time-busy" role="status" aria-label="Caricamento sessioni"></span></div>
     </section>
     <dialog id="sessionDialog" class="t-box t-modal" aria-label="Dettaglio"></dialog>
     <dialog id="wrappedDialog" aria-labelledby="wrappedTitle">
@@ -260,7 +264,7 @@
       <button id="prevDay" class="navbtn" title="Giorno precedente">‹</button>
       <input type="date" id="dayPick">
       <button id="nextDay" class="navbtn" title="Giorno successivo">›</button>
-      <span id="loading" class="muted">Caricamento…</span>
+      <span id="loading" role="status"><span class="time-busy" aria-label="Caricamento statistiche"></span></span>
       <span id="openGear" class="gear" title="Gestione categorie">⚙︎</span>
     </div>
     <div id="gearPanel" class="panel" aria-hidden="true">
@@ -424,10 +428,10 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/sessions.js?v=124"></script>
+<script src="../js/sessions.js?v=1213"></script>
 <script src="../js/wrapped.js?v=125"></script>
-<script src="../js/pages/wrapped.js?v=125"></script>
-<script src="../js/pages/statistics.js?v=1210"></script>
+<script src="../js/pages/wrapped.js?v=1213"></script>
+<script src="../js/pages/statistics.js?v=1213"></script>
 <link rel="stylesheet" href="../css/reminders.css?v=126">
 <script src="../js/reminder-engine.js?v=126"></script>
 <script src="../js/reminders.js?v=126"></script>

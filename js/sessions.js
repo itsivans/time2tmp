@@ -120,7 +120,7 @@ const SessionView = (() => {
     if (panel) {
       pendingEnd=Number(location.hash.match(/^#sessioni\/(\d{1,15})$/)?.[1]) || null;
       $('#sessionFilters').replaceChildren();
-      $('#sessionResults').textContent='Caricamento…';
+      $('#sessionResults').innerHTML='<span class="time-busy" role="status" aria-label="Caricamento sessioni"></span>';
     }
   }
 

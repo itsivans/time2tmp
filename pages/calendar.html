@@ -22,10 +22,10 @@
 <script src="../js/config.js"></script>
 <script src="../js/utils.js?v=121"></script>
 <script src="../js/theme.js"></script>
-<script src="../js/settings-service.js"></script>
+<script src="../js/settings-service.js?v=1213"></script>
 
 <!-- Shared Styles -->
-<link rel="stylesheet" href="../css/shared.css">
+<link rel="stylesheet" href="../css/shared.css?v=1213">
 
 <style>
   /* ===== Theme Overrides for Calendar (Warm Gold) ===== */
@@ -96,6 +96,13 @@
   .days{
     display:grid; grid-template-columns:repeat(7,1fr); gap:4px;
   }
+  .days[aria-busy=true] i {aspect-ratio:1;border-radius:8px;background:var(--border);opacity:.5}
+  @media(prefers-reduced-motion:no-preference){
+    .days[aria-busy=true] i {animation:month-wait .8s alternate infinite ease-in-out}
+    .act-item {animation:activity-arrive .2s ease-out backwards;animation-delay:var(--arrival)}
+  }
+  @keyframes month-wait {to {opacity:.85}}
+  @keyframes activity-arrive {from {opacity:.25;transform:translateY(4px)}}
   .day-cell{
     aspect-ratio:1; border:1px solid transparent; border-radius:8px;
     padding:4px; cursor:pointer; position:relative; background:transparent;
@@ -278,7 +285,7 @@
 
 
 <script src="../js/ui-enhancements.js"></script>
-<script src="../js/pages/calendar.js?v=126"></script>
+<script src="../js/pages/calendar.js?v=1213"></script>
 <link rel="stylesheet" href="../css/reminders.css?v=126">
 <script src="../js/reminder-engine.js?v=126"></script>
 <script src="../js/reminders.js?v=126"></script>

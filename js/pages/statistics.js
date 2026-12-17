@@ -66,6 +66,31 @@ function chartMotion(){
   return matchMedia('(prefers-reduced-motion: reduce)').matches?false:{duration:350,easing:'easeOutCubic'};
 }
 
+// Keep the final value available to assistive technology throughout the animation.
+const counters = new WeakMap();
+function showMetric(node,value,format) {
+  cancelAnimationFrame(counters.get(node));
+  const label=value===null?'—':format(value);
+  const changed=node.textContent!==label;
+  node.textContent=label;
+  if(!changed || !value || document.hidden || !chartMotion())return;
+  const number=document.createElement('span');
+  number.setAttribute('aria-hidden','true');
+  const accessible=document.createElement('span');
+  accessible.className='metric-label';
+  accessible.textContent=label;
+  node.replaceChildren(accessible,number);
+  const start=performance.now();
+  function tick() {
+    if(number.parentNode!==node)return;
+    const progress=Math.min(1,(performance.now()-start)/300);
+    if(progress>=1){node.textContent=label;return;}
+    number.textContent=format(Math.round(value*(1-(1-progress)**3)));
+    counters.set(node,requestAnimationFrame(tick));
+  }
+  tick();
+}
+
 async function renderDay(uid, ymd){
   if (!TimeData.validDate(ymd)) return;
   const {items, asOf}=await loadActivityWindow(col(uid), ymd, addDaysYMD(ymd,1));
@@ -83,10 +108,10 @@ async function renderDay(uid, ymd){
     options:{ animation:chartMotion(), responsive:true, maintainAspectRatio:false, cutout:'60%', plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}}
   });
 
-  $('#d_avail').textContent=fmtHM(totals.avail);
+  showMetric($('#d_avail'),totals.avail,fmtHM);
   const rem = (ymd===todayYMD()) ? Math.max(0, Math.round((new Date().setHours(23,59,59,999)-Date.now())/60000)) : null;
-  $('#d_remaining').textContent = (rem===null ? '—' : fmtHM(rem));
-  $('#d_focus').textContent=(totals.avail?Math.round(100*totals.good/totals.avail):0)+'%';
+  showMetric($('#d_remaining'),rem,fmtHM);
+  showMetric($('#d_focus'),totals.avail?Math.round(100*totals.good/totals.avail):0,n=>n+'%');
 
   const gP=percent(totals.good,totals.avail), nP=percent(totals.neutral,totals.avail), bP=percent(totals.bad,totals.avail);
   $('#d_bar_good').style.width=gP+'%'; $('#d_bar_neut').style.width=nP+'%'; $('#d_bar_wast').style.width=bP+'%';
@@ -255,7 +280,7 @@ function rowHTML(r){
       </td>
     </tr>`;
 }
-function setTableLoading(){ $('#recTbody').innerHTML=`<tr><td class="c muted" colspan="5">Caricamento…</td></tr>`; }
+function setTableLoading(){ $('#recTbody').innerHTML='<tr><td class="c muted" colspan="5"><span class="time-busy" role="status" aria-label="Caricamento attività"></span></td></tr>'; }
 function setTableEmpty(){ $('#recTbody').innerHTML=`<tr><td class="c muted" colspan="5">Nessun record.</td></tr>`; }
 
 /* Helpers query */
@@ -680,14 +705,25 @@ document.addEventListener('DOMContentLoaded', ()=>{
 /* ===== Orchestrator grafici ===== */
 async function renderAll(){
   const ymd=$('#dayPick').value;
-  $('#loading').textContent='Caricamento…';
+  const loading=$('#loading');
+  loading.innerHTML='<span class="time-busy" aria-label="Caricamento statistiche"></span>';
   const uid=currentUid;
   if(!uid || auth.currentUser?.uid!==uid) return;
-  await Promise.all([renderDay(uid, ymd),renderPeriod(uid)]);
+  const marker=loading.firstChild;
+  try {
+    await Promise.all([renderDay(uid, ymd),renderPeriod(uid)]);
+  } catch(error) {
+    if(marker===loading.firstChild && signedIn(uid)){
+      loading.textContent='Statistiche non disponibili. Riprova.';
+      $('#sessionResults .time-busy')?.replaceWith('Sessioni non disponibili.');
+    }
+    return;
+  }
+  if(marker!==loading.firstChild)return;
   if(uid!==currentUid || auth.currentUser?.uid!==uid || $('#dayPick').value!==ymd) return;
   renderNgxUI(currentUid, ymd);
   dayProgress(ymd);
-  $('#loading').textContent='Pronto';
+  loading.replaceChildren();
 }
 
 // Initialize UI enhancements with pull-to-refresh

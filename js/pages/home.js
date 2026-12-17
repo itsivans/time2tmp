@@ -55,7 +55,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
     // Initialize keyboard shortcuts
     initKeyboardShortcuts({
-      'ctrl+k': () => !$('dialog[open]') && showManual(true),
+      'ctrl+k': () => !$('.composer').inert && !$('dialog[open]') && showManual(true),
       'ctrl+enter': () => !$('dialog[open]') && $('#addBtn').offsetWidth && $('#addBtn').click()
     });
 
@@ -284,9 +284,12 @@ $('#trustedDevice').checked = UserStorage.trusted();
     function loadLast(uid){ return UserStorage.get('last_record', uid, null); }
 
     /* ===== Auth State ===== */
-    let firstAuthEventHandled = false;
     auth.onAuthStateChanged(async user => {
       if (auth.currentUser?.uid !== user?.uid) return;
+      appBox.inert=true;
+      appBox.classList.add('pending-preferences');
+      $('.composer').inert=true;
+      $('.composer').setAttribute('aria-busy','true');
       HomeFeedback.reset();
       QuickHints.reset(user?.uid);
       addRateLimiter.reset();
@@ -319,6 +322,8 @@ $('#trustedDevice').checked = UserStorage.trusted();
         appBox.classList.remove('hidden');
         statuschip.classList.add('show');
         updateWho(user);
+        appBox.inert=false;
+        HomeStart.reveal();
         Guide.attach(user.uid);
 
         const dt = $('#dateTime');
@@ -337,17 +342,17 @@ $('#trustedDevice').checked = UserStorage.trusted();
         },renderClock);
         if (auth.currentUser?.uid !== user.uid) return;
 
-        // Load activity suggestions for autocomplete
-        await loadActivitySuggestions(user.uid);
-        if (auth.currentUser?.uid !== user.uid) return;
-
-        // Load user settings and populate tag dropdown + templates
-        await SettingsService.loadSettings(user.uid, refreshPreferences);
+        // History is optional. Never hold the quick buttons behind its 200-row query.
+        const preferences=SettingsService.loadSettings(user.uid, refreshPreferences);
+        void loadActivitySuggestions(user.uid);
+        await preferences;
         if (auth.currentUser?.uid !== user.uid) return;
         refreshPreferences();
         Guide.loaded(user.uid);
         DayRecovery.start(user.uid);
-        HomeDay.refreshCategories();
+        appBox.classList.remove('pending-preferences');
+        $('.composer').inert=false;
+        $('.composer').setAttribute('aria-busy','false');
         if(location.hash==='#riordina' && !$('dialog[open]')) {
           window.history.replaceState(null,'',location.pathname+location.search);
           QuickOrder.open();
@@ -362,16 +367,13 @@ $('#trustedDevice').checked = UserStorage.trusted();
       } else {
         appBox.classList.add('hidden');
         authBox.classList.remove('hidden');
+        HomeStart.reveal();
         if(location.hash==='#prova-guida') Guide.openPreview();
         statuschip.classList.remove('show');
         setLast(null);
         $('#pass').value = '';
       }
 
-      if (!firstAuthEventHandled) {
-        document.body.classList.remove('preauth');
-        firstAuthEventHandled = true;
-      }
     });
 
     /* ===== Auth Actions ===== */
@@ -511,6 +513,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
 
 // Initialize UI enhancements with pull-to-refresh
     initUIEnhancements({
+      scrollAnimations: false,
       onRefresh: async () => {
         const user = auth.currentUser;
         if (user) {

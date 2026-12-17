@@ -4,6 +4,54 @@ body { padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) cal
 .container { max-width:1100px; margin:auto; }
 .preauth #authBox,.preauth #appBox,.preauth .top-tools,#splash { display:none !important; }
 .preauth #splash { display:flex !important; }
+.launch-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.launch-logo {display:flex;align-items:center;gap:12px;color:var(--text);font-size:46px;font-weight:750;line-height:1;letter-spacing:-2px}
+.launch-logo circle {stroke:var(--brand);transform:rotate(-90deg);transform-origin:center}
+.launch-logo path {transform-origin:center}
+#slowStart {position:fixed;bottom:15%;left:10%;width:80%;text-align:center;z-index:2001;color:var(--text);background:var(--bg);padding:12px}
+body:not(.preauth) #slowStart {display:none}
+.return-visit .preauth #splash {display:none !important}
+.return-visit .preauth #appBox {display:block !important}
+.return-visit .preauth .top-tools {display:flex !important}
+.quick-placeholder,.journal-placeholder {display:none}
+.pending-preferences .quick-placeholder {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pending-preferences :is(#tplColHeaders,#tplPairsGrid,#tplUnpairedRow,.quick-tools,#lastRecord,#recoverDay),
+#appBox:is(.pending-day,.pending-preferences) :is(#dayColors,#timeline,#dayEmpty,#dayScope) {display:none}
+#appBox:is(.pending-day,.pending-preferences) .journal-placeholder {display:grid;gap:16px;margin:12px 0}
+.quick-placeholder i,.journal-placeholder i,#appBox.pending-preferences #toggleManual,
+#appBox:is(.pending-preferences,.pending-day) .summary strong {
+  color:transparent;background:var(--line);border-radius:9px;pointer-events:none
+}
+.quick-placeholder i {height:46px}
+.journal-placeholder i {height:24px;width:78%}
+.journal-placeholder i:first-child {height:10px;width:100%}
+.journal-placeholder i:last-child {width:64%}
+#appBox:is(.pending-preferences,.pending-day) .summary strong {width:72%;white-space:nowrap;overflow:hidden}
+#appBox:is(.pending-preferences,.pending-day) .summary small {visibility:hidden;min-height:1.35em}
+#appBox.pending-preferences .progress-bar {visibility:hidden}
+#daySync[data-state=loading] {font-size:0;gap:0}
+#daySync::before {transition:background-color .18s}
+@media(prefers-reduced-motion:no-preference) {
+  .launch-logo circle {stroke-dasharray:100;animation:draw-dial .48s ease-out}
+  .launch-logo path:last-child {animation:turn-hand .58s cubic-bezier(.36,.03,.19,1.08)}
+  .launch-logo path:first-of-type {animation:turn-hour .58s ease-out}
+  .launch-logo {animation:launch-breathe 1.5s .65s ease-in-out infinite alternate}
+  .quick-placeholder i,.journal-placeholder i,#appBox.pending-preferences #toggleManual,
+  #appBox:is(.pending-day,.pending-preferences) .summary strong {animation:launch-breathe .8s ease-in-out infinite alternate}
+  .quick-placeholder i:nth-child(3n+2),.journal-placeholder i:nth-child(2) {animation-delay:.08s}
+  .quick-placeholder i:nth-child(3n),.journal-placeholder i:last-child {animation-delay:.16s}
+  #daySync:is([data-state=loading],[data-state=waiting])::before {animation:sync-pulse .75s ease-in-out infinite alternate}
+  #appBox:not(.pending-preferences) .composer[aria-busy=false] .templates-section,
+  #appBox:not(.pending-preferences,.pending-day) #timeline {animation:home-arrive .18s ease-out}
+  #appBox:not(.pending-preferences,.pending-day) #dayChart {animation:day-unfold .26s ease-out}
+}
+@keyframes draw-dial {from {stroke-dashoffset:100}to {stroke-dashoffset:0}}
+@keyframes turn-hand {from {transform:rotate(-360deg)}}
+@keyframes turn-hour {from {transform:rotate(-90deg)}}
+@keyframes launch-breathe {to {opacity:.55}}
+@keyframes sync-pulse {to {opacity:.55;transform:scale(1.3)}}
+@keyframes home-arrive {from {opacity:.35;transform:translateY(3px)}}
+@keyframes day-unfold {from {clip-path:inset(0 100% 0 0 round 5px)}to {clip-path:inset(0 round 5px)}}
 button,input,select { color:inherit; font:inherit; background:var(--card); border:1px solid var(--border); border-radius:11px; padding:11px; min-width:0; }
 input:not([type=checkbox]),select { width:100%; }
 button,a { cursor:pointer; touch-action:manipulation; }
@@ -16,7 +64,7 @@ a:hover { text-decoration:underline; }
 .row { flex-wrap:wrap; margin:12px 0; }
 .row > * { flex:auto; }
 .top-tools { min-height:72px; border-bottom:1px solid var(--line); }
-.wordmark { font-size:25px; letter-spacing:-1px; font-weight:750; gap:7px; }
+.wordmark { font-size:25px; letter-spacing:-1px; font-weight:750; gap:7px; pointer-events:none; }
 .wordmark small { font-size:11px; padding:3px 6px; background:var(--brand-light); color:var(--ink); border-radius:6px; letter-spacing:0; }
 .wordmark span { width:30px; height:30px; border-radius:50%; border:4px solid var(--brand); display:grid; place-items:center; }
 .wordmark span::before { content:''; width:5px; height:7px; margin:-3px 0 0 4px; border:solid currentColor; border-width:0 0 2px 2px; }

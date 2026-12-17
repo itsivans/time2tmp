@@ -119,7 +119,7 @@ const WrappedView = (() => {
     library.hidden=view==='archive';
     dialog.querySelector('.w-progress').hidden=dialog.querySelector('.w-bottom').hidden=true;
     $('#wrappedMonth').textContent=month;
-    body.textContent='Caricamento…';
+    body.innerHTML='<span class="time-busy" role="status" aria-label="Caricamento riepilogo"></span>';
     if (!dialog.open) dialog.showModal();
     close.focus({preventScroll:true});
     dialog.scrollTop=0;

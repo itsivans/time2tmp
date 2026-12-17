@@ -67,6 +67,7 @@ const HomeDay = (() => {
   };
 
   function render(scope, rows,animate=false) {
+    $('#appBox').classList.remove('pending-day');
     const before=animate?HomeFeedback.capture():null;
     scope.onClock();
     const segments = TimeData.daySegments(rows, scope.day, 0);
@@ -267,8 +268,9 @@ const HomeDay = (() => {
     $('#intervalCount').textContent = $('#dayLastName').textContent = '';
     $('#productiveTime').textContent=$('#wastedTime').textContent='—';
     $('#productiveCount').textContent=$('#wastedCount').textContent='';
-    $('#dayEmpty').hidden = false;
-    $('#dayEmpty').textContent = 'Caricamento…';
+    $('#appBox').classList.add('pending-day');
+    $('#dayEmpty').hidden = true;
+    $('#dayEmpty').textContent = '';
     status('loading', 'Aggiornamento…');
   }
 
@@ -331,7 +333,11 @@ const HomeDay = (() => {
         if (!current(scope)) return;
         QuickHints.today(uid,day,[]);
         status('error','Errore di sincronizzazione');
-        if (!list.children.length) $('#dayEmpty').textContent = 'Ricarica la pagina per riprovare.';
+        $('#appBox').classList.remove('pending-day');
+        if (!list.children.length) {
+          $('#dayEmpty').hidden=false;
+          $('#dayEmpty').textContent = 'Ricarica la pagina per riprovare.';
+        }
       });
   }
 

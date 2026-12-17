@@ -187,6 +187,27 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* ===== Loading Skeleton ===== */
+.time-busy {
+  display:inline-grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:22px;height:22px;
+  border:3px solid var(--brand);
+  border-radius:50%;
+  vertical-align:middle;
+}
+.time-busy::after {
+  content:"";
+  width:5px;height:6px;
+  margin:-5px 0 0 4px;
+  border:solid currentColor;
+  border-width:0 0 2px 2px;
+  transform-origin:1px calc(100% - 1px);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .time-busy::after {animation:time-tick 1.4s cubic-bezier(.42,0,.24,1) infinite}
+}
+@keyframes time-tick {to {transform:rotate(360deg)}}
 .skeleton {
   background: var(--skeleton);
   background-size: 200% 100%;

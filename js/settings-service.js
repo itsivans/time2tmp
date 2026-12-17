@@ -74,11 +74,19 @@ async function loadSettings(uid, onUpdate = null) {
 
     // Set up real-time listener if callback provided
     if (onUpdate) {
+      // Firestore normally echoes the read above. Avoid rebuilding controls
+      // and querying all charts a second time for that identical first snapshot.
+      let firstRead = cachedSettings;
       settingsUnsubscribe = ref.onSnapshot((doc) => {
         if (activeUid !== uid || auth.currentUser?.uid !== uid) return;
-        cachedSettings = doc.exists
+        const next = doc.exists
           ? parseSettings(doc.data())
           : structuredClone(DEFAULT_SETTINGS);
+        const same = firstRead && firstRead === cachedSettings &&
+          JSON.stringify(firstRead) === JSON.stringify(next);
+        firstRead = null;
+        if (same) return;
+        cachedSettings = next;
         onUpdate(cachedSettings);
       }, error => console.warn('Sincronizzazione impostazioni:', error.code));
     }

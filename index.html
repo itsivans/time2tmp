@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://time-ff7ed.firebaseapp.com; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="js/pretheme.js"></script>
+<script src="js/pages/home-start.js?v=1213"></script>
   <title>Activity Tracker — Accesso</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <link rel="manifest" href="manifest.json">
@@ -12,22 +13,22 @@
   <meta name="theme-color" content="#c9a227">
 
   <!-- Firebase (compat) -->
-  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js" integrity="sha384-vUeQRrZnYEGSJG28QTRheyEPzsOvJZ7eZtcwAXRYwqdXxbds3zzelpA5IkfJst4T" crossorigin="anonymous"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js" integrity="sha384-8vGoPNF0eSBQDVwYPTtpMBKGLPlwt3i4Fcm0S2n/yBS9Hm/K73f8BEbq5QVm8LGu" crossorigin="anonymous"></script>
-  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous"></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js" integrity="sha384-vUeQRrZnYEGSJG28QTRheyEPzsOvJZ7eZtcwAXRYwqdXxbds3zzelpA5IkfJst4T" crossorigin="anonymous" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js" integrity="sha384-8vGoPNF0eSBQDVwYPTtpMBKGLPlwt3i4Fcm0S2n/yBS9Hm/K73f8BEbq5QVm8LGu" crossorigin="anonymous" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js" integrity="sha384-rX+cv4PoaSGY6KO8wZfVsz7XHAPPHA2DR1joMSeNnOyo+O9YN4Ed7x9W4A+9rZbM" crossorigin="anonymous" defer></script>
 
   <!-- External JavaScript modules -->
-  <script src="js/data-model.js?v=125"></script>
-<script src="js/user-storage.js"></script>
-<script src="js/config.js?v=12"></script>
-  <script src="js/utils.js?v=122"></script>
-  <script src="js/theme.js"></script>
-  <script src="js/settings-service.js?v=125"></script>
+  <script src="js/data-model.js?v=125" defer></script>
+<script src="js/user-storage.js" defer></script>
+<script src="js/config.js?v=12" defer></script>
+  <script src="js/utils.js?v=122" defer></script>
+  <script src="js/theme.js" defer></script>
+  <script src="js/settings-service.js?v=1213" defer></script>
 
   <!-- Shared Styles -->
-  <link rel="stylesheet" href="css/shared.css?v=123">
+  <link rel="stylesheet" href="css/shared.css?v=1213">
 
-  <link rel="stylesheet" href="css/home.css?v=1211">
+  <link rel="stylesheet" href="css/home.css?v=1213">
   <link rel="stylesheet" href="css/sessions.css?v=123">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
@@ -41,7 +42,16 @@
     </noscript>
 
     <!-- Splash -->
-    <div id="splash" class="splash" aria-live="polite">Avvio…</div>
+    <div id="splash" class="splash" role="status">
+      <span class="launch-label">Apertura di Time…</span>
+      <div class="launch-logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="64" height="64" fill="none" stroke="currentColor" stroke-linecap="round">
+          <circle cx="20" cy="20" r="17" pathLength="100" stroke-width="4"/>
+          <path d="M20 20h8" stroke-width="3"/><path d="M20 20V10" stroke-width="3"/>
+        </svg>time
+      </div>
+    </div>
+    <div id="slowStart" hidden role="status">L’apertura richiede più tempo del solito. <a href="./index.html">Riprova</a></div>
 
     <!-- TOOLS (chip + settings) -->
     <div class="top-tools">
@@ -87,10 +97,10 @@
       <p class="muted" style="text-align:center">Sui dispositivi condivisi lascia questa opzione disattivata.</p>
     </div>
 
-    <main id="appBox" class="hidden">
+    <main id="appBox" class="hidden pending-preferences pending-day" inert>
       <div class="day-heading">
         <h1>Oggi <span id="todayDate"></span></h1>
-        <span id="daySync" role="status">Aggiornamento…</span>
+        <span id="daySync" role="status" data-state="loading">Aggiornamento…</span>
       </div>
       <section class="summary" aria-label="Riepilogo di oggi">
         <div><span>Produttivo</span><strong id="productiveTime">—</strong><small id="productiveCount"></small></div>
@@ -117,7 +127,7 @@
         <button id="ongoingDismiss" type="button" aria-label="Nascondi promemoria">×</button>
       </aside>
       <div class="home-grid">
-        <section class="card composer">
+        <section class="card composer" inert aria-busy="true">
           <div class="templates-section" id="templatesSection">
             <div class="templates-header">
               <h2>Inserimento rapido</h2>
@@ -129,6 +139,7 @@
                 <a href="pages/settings.html#templates">Modifica</a>
               </div>
             </div>
+            <div class="quick-placeholder" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
             <div class="tpl-col-headers hidden" id="tplColHeaders">
               <div class="tpl-col-label in">▶ IN</div>
               <div class="tpl-col-label out">◀ OUT</div>
@@ -177,7 +188,8 @@
             <label class="chart-choice"><input type="checkbox" id="onlyColors"> Solo verde e rosso nella barra</label>
             <a href="pages/settings.html#tags">Gestisci le categorie →</a>
           </details>
-          <p id="dayEmpty">Caricamento…</p>
+          <div class="journal-placeholder" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p id="dayEmpty" hidden></p>
           <ol id="timeline"></ol>
           <nav class="report" aria-label="Riepiloghi">
             <a href="pages/statistics.html#sessioni">Vedi le sessioni</a>
@@ -266,18 +278,18 @@
     <p id="guideError" role="alert"></p>
   </dialog>
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
-  <script src="js/ui-enhancements.js?v=12"></script>
-  <script src="js/sessions.js?v=124"></script>
-  <script src="js/pages/home-feedback.js?v=1210"></script>
-  <script src="js/reminder-engine.js?v=126"></script>
-  <script src="js/routines.js?v=126"></script>
-  <script src="js/pages/quick-hints.js?v=1211"></script>
-  <script src="js/pages/home-day.js?v=1212"></script>
-  <script src="js/pages/quick-order.js?v=128"></script>
-  <script src="js/pages/day-recovery.js?v=127"></script>
-  <script src="js/pages/guide.js?v=1210"></script>
-  <script src="js/pages/home.js?v=1211"></script>
+  <script src="js/ui-enhancements.js?v=12" defer></script>
+  <script src="js/sessions.js?v=1213" defer></script>
+  <script src="js/pages/home-feedback.js?v=1210" defer></script>
+  <script src="js/reminder-engine.js?v=126" defer></script>
+  <script src="js/routines.js?v=126" defer></script>
+  <script src="js/pages/quick-hints.js?v=1211" defer></script>
+  <script src="js/pages/home-day.js?v=1213" defer></script>
+  <script src="js/pages/quick-order.js?v=128" defer></script>
+  <script src="js/pages/day-recovery.js?v=127" defer></script>
+  <script src="js/pages/guide.js?v=1210" defer></script>
+  <script src="js/pages/home.js?v=1213" defer></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
-  <script src="js/reminders.js?v=126"></script>
+  <script src="js/reminders.js?v=126" defer></script>
 </body>
 </html>
