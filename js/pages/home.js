@@ -80,6 +80,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
     function applyHomeOptions() {
       const uid=auth.currentUser?.uid;
       document.body.classList.toggle('home-still',!!uid && UserStorage.get('homeMotion',uid,true)===false);
+      HomeStart.syncMotion();
     }
     window.addEventListener('pageshow',applyHomeOptions);
     window.addEventListener('storage',e=>{
@@ -235,6 +236,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       addBtn.className = 'template-add';
       addBtn.innerHTML = '<span>+</span> Aggiungi';
       unpairedRow.appendChild(addBtn);
+      HomeFeedback.syncChip();
       QuickHints.refresh();
     }
 
@@ -314,7 +316,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       toggleNickPop(false);
       customTime = false;
       $('#dateTime').value = getLocalISODateTimeNow();
-      document.title = user ? 'Oggi · Time' : 'Time · Accesso';
+      document.title = user ? 'Oggi · Tempus' : 'Tempus · Accesso';
       setMsg('');
       if (window.privacyCacheBlocked) setMsg('Chiudi le altre schede del sito e riapri per cancellare la precedente cache offline.');
       if (user) {

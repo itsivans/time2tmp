@@ -96,7 +96,7 @@ const Guide=(()=>{
     dialog.querySelectorAll('.g-progress i').forEach((el,k)=>el.classList.toggle('done',k<=phase));
     error.textContent='';
     const views={welcome, out:quick, in:quick, manual:quick, entry:form, result, review, buttons, start, build, summary, interval};
-    const label=practice?'Prova · Nessun salvataggio':i<0?'Primo inserimento':i===0?'Benvenuto su Time':i<7?'Esempio · Nessun salvataggio':'Il tuo account';
+    const label=practice?'Prova · Nessun salvataggio':i<0?'Primo inserimento':i===0?'Benvenuto su Tempus':i<7?'Esempio · Nessun salvataggio':'Il tuo account';
     page.innerHTML='<div class="g-kicker">'+label+'</div>'+views[step]();
     if(step==='buttons' && (ready||practice)) bindButtons();
     const list=page.querySelector('.g-list');
@@ -109,7 +109,7 @@ const Guide=(()=>{
     return heading('Dove finisce il tuo tempo?','Ti sembra che non resti mai tempo per i tuoi obiettivi? Registra quello che hai appena finito e scopri dove puoi fare spazio.')+
       '<div class="g-hero"><div class="g-dial"><strong>30<small> min</small></strong></div>'+
       '<div class="g-trip"><span>17:30<br><b>Esci dal lavoro</b></span><i>→</i><span>18:00<br><b>Arrivi a casa</b></span></div></div>'+
-      '<p><b>Un tocco quando finisci.</b> Time calcola la durata dall’ultimo evento. Prova con una giornata di esempio, senza salvare nulla.</p>'+
+      '<p><b>Un tocco quando finisci.</b> Tempus calcola la durata dall’ultimo evento. Prova con una giornata di esempio, senza salvare nulla.</p>'+
       button('next','Prova una giornata →')+button('setup','Vai alla configurazione','g-link');
   }
   function quick() {
@@ -140,11 +140,11 @@ const Guide=(()=>{
       button('tryAdd','＋ Aggiungi attività')+'</div>';
   }
   function result() {
-    return heading('Hai appena trovato <em>'+duration(demo.minutes)+'</em> per te.','Il tragitto e lo studio sono separati. Time ricostruisce la giornata a ogni inserimento.')+
+    return heading('Hai appena trovato <em>'+duration(demo.minutes)+'</em> per te.','Il tragitto e lo studio sono separati. Tempus ricostruisce la giornata a ogni inserimento.')+
       '<div class="g-history">'+line('17:30','OUT Ufficio','4h · Work')+line('18:00','IN Casa','30m · Survive')+
       line(demo.end,demo.name,duration(demo.minutes)+' · Study')+'</div>'+
       '<p>Tocca <b>Statistiche</b> per vedere quanto conta quel tempo in una settimana o in un mese.</p>'+
-      '<div class="g-stage g-nav"><b>◷ time</b>'+button('next','Statistiche','g-target')+'<span>⚙</span></div>';
+      '<div class="g-stage g-nav"><b><img src="assets/icons/icon-192.png?v=1215" width="21" height="21" style="border-radius:23%;vertical-align:middle" alt=""> Tempus</b>'+button('next','Statistiche','g-target')+'<span>⚙</span></div>';
   }
   function review() {
     const minutes=demo.minutes;

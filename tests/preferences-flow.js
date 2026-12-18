@@ -90,10 +90,13 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     const originalRows=await priorEvents();
     await click('#tplUnpairedRow [data-id="play"]');
     await page.waitForSelector('#undoEvent');
+    assert.equal(await page.locator('.template-chip.just-saved').getAttribute('data-id'),'play');
+    assert.equal(await page.locator('#savedEvent .ora-mark').isVisible(),true);
     assert.equal(await page.locator('#wastedTime').innerText(),'4h');
     assert.equal(await page.locator('#savedDuration').innerText(),'2h');
     await click('#undoEvent');
     await page.waitForSelector('#savedEvent',{state:'hidden'});
+    assert.equal(await page.locator('.template-chip.just-saved').count(),0);
     assert.equal(await page.locator('#wastedTime').innerText(),'2h');
     assert.deepEqual(await priorEvents(),originalRows);
     assert.deepEqual(await read(),settings);

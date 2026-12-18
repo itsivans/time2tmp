@@ -5,6 +5,7 @@ const HomeFeedback=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const metrics=['#productiveTime','#wastedTime','#scopeLabel'];
   const lifetime=8000;
+  receipt.querySelector('.saved-logo').append(document.querySelector('.launch-logo .ora-mark').cloneNode(true));
   let generation=0, sequence=0, current=null, timer;
 
   function motion(node,frames,duration,delay=0) {
@@ -47,6 +48,16 @@ const HomeFeedback=(()=>{
     hide();
     return {uid,number,active:()=>session===generation && uid===auth.currentUser?.uid};
   }
+  // The settings listener can replace the buttons while the write is pending.
+  function syncChip() {
+    if(!current?.chip || !current.req.active())return;
+    if(!current.chip.isConnected) {
+      const id=current.chip.dataset.id;
+      current.chip=Array.from(document.querySelectorAll('#templatesSection .template-chip'))
+        .find(node=>node.dataset.id===id && node.querySelector('.tpl-name').textContent===current.record.activity);
+    }
+    current.chip?.classList.add('just-saved');
+  }
   function saved(req,ref,record,chip,onUndo) {
     if(!req.active() || req.number!==sequence || !ref?.id || ref.id===TimeData.START_ID ||
        ref.path!=='users/'+req.uid+'/activities/'+ref.id)return;
@@ -56,7 +67,7 @@ const HomeFeedback=(()=>{
     $('#savedDuration').textContent=HomeDay.elapsed(ref.id) || record.timestamp.slice(11,16);
     undo.setAttribute('aria-label','Annulla inserimento di '+name);
     receipt.hidden=false;
-    chip?.classList.add('just-saved');
+    syncChip();
     timer=setTimeout(finish,lifetime);
     requestAnimationFrame(()=>{
       if(current!==entry)return;
@@ -66,8 +77,7 @@ const HomeFeedback=(()=>{
         receipt.classList.add('floating');
       }
       confirmationMotion(false);
-      motion(receipt.querySelector('path'),[{strokeDashoffset:1},{strokeDashoffset:0}],220,30);
-      motion(chip,[{transform:'scale(.96)'},{transform:'scale(1.035)',offset:.55},{transform:'scale(1)'}],240);
+      motion(entry.chip,[{transform:'scale(.96)'},{transform:'scale(1.035)',offset:.55},{transform:'scale(1)'}],240);
     });
   }
 
@@ -168,5 +178,5 @@ const HomeFeedback=(()=>{
       else node.remove();
     }
   }
-  return {request,saved,reset,capture,play};
+  return {request,saved,reset,capture,play,syncChip};
 })();

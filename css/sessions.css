@@ -40,7 +40,7 @@
 .sessions .t-line,.sessions .t-title {justify-content:space-between}
 .sessions .t-bar {border-bottom:1px solid var(--edge);min-height:68px;gap:24px}
 .sessions .t-brand {font-size:25px;font-weight:760;letter-spacing:-.06em;gap:7px}
-.sessions .t-brand svg {width:29px;height:29px;color:var(--gold);stroke-width:2.5}
+.sessions .t-brand img {border-radius:23%}
 .sessions .t-links {margin-left:auto;align-self:stretch;gap:22px}
 .sessions .t-links a {display:flex;position:relative;height:100%;color:var(--soft)}
 .sessions .t-links a[aria-current] {color:var(--gold)}
@@ -51,7 +51,7 @@
 .sessions .t-title span {font-size:14px;letter-spacing:0;font-weight:450;color:var(--soft)}
 .sessions .t-box {padding:var(--pad);background:var(--paper);border:1px solid var(--edge);border-radius:var(--round);min-width:0}
 .stats-shell {padding:0 clamp(12px,2.4vw,25px)}
-.stats-shell .t-bar .t-brand {font-size:24px;color:var(--type);font-weight:750}
+.stats-shell .t-bar .t-brand {font-size:24px;color:var(--type);font-weight:650}
 .stats-shell .t-bar a:last-child {display:flex}
 .stats-shell #userLabel {max-width:27vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .stats-shell + .wrap {max-width:1132px;margin-top:12px}
@@ -146,8 +146,8 @@
   .sessions .t-event {min-height:56px}
 }
 @media(max-width:550px) {
-  .sessions .t-brand {font-size:22px;gap:5px}
-  .sessions .t-brand svg {width:25px;height:25px}
+  .stats-shell .t-bar .t-brand {font-size:clamp(18px,5.6vw,22px);gap:5px}
+  .sessions .t-brand img {width:25px;height:25px}
   .sessions .t-links {gap:16px}
   .sessions .t-links a {font-size:13px}
   .sessions .t-links svg {display:none}
@@ -180,6 +180,8 @@
   .sessions :is(input,select) {font-size:16px}
 }
 @media(max-width:373px) {
+  .stats-shell .t-bar .t-links {gap:8px}
+  .stats-shell .t-bar {gap:5px}
   .sessions .t-event {grid-template-columns:35px 29px minmax(0,1fr) auto;gap:6px}
   .sessions .t-event small {gap:2px;font-size:11px}
   .sessions .t-data-row {grid-template-columns:47px 80px 1fr 58px 12px;gap:5px}

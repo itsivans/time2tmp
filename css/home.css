@@ -3,11 +3,47 @@
 body { padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
 .container { max-width:1100px; margin:auto; }
 .preauth #authBox,.preauth #appBox,.preauth .top-tools,#splash { display:none !important; }
-.preauth #splash { display:flex !important; }
+.preauth #splash,.launching #splash { display:flex !important; }
 .launch-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.launch-logo {display:flex;align-items:center;gap:12px;color:var(--text);font-size:46px;font-weight:750;line-height:1;letter-spacing:-2px}
-.launch-logo circle {stroke:var(--brand);transform:rotate(-90deg);transform-origin:center}
-.launch-logo path {transform-origin:center}
+#splash,.launching .wordmark {touch-action:manipulation}
+#splash {background:none;color:var(--text);--dial-color:#936e35}
+[data-theme=dark] #splash {--dial-color:#eaca93}
+#splash::before {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 43%,#e9bb761c,transparent min(70vw,370px)),var(--bg);
+}
+#splash.departing::before {opacity:0;transition:opacity .32s ease-in}
+.launching #splash {cursor:pointer}
+.launching .wordmark>* {visibility:hidden}
+.launch-logo {
+  --size:min(34vw,24vh,126px);position:absolute;top:43%;left:50%;width:var(--size);height:var(--size);
+  transform:translate(-50%,-50%);display:flex;justify-content:center;pointer-events:none;
+}
+.launch-logo span {
+  position:absolute;top:163%;font-size:calc(var(--size)*.34);
+  line-height:1.15;font-weight:650;letter-spacing:-.065em;
+}
+.launch-orbit {position:absolute;inset:-60%;border-radius:50%;color:var(--dial-color)}
+.launch-orbit::before,.launch-orbit::after {
+  content:"";position:absolute;inset:0;border-radius:inherit;opacity:.3;
+  background:repeating-conic-gradient(from -.4deg,currentColor 0 .8deg,transparent .8deg 6deg);
+  mask:radial-gradient(closest-side,transparent 95%,black 96%);
+}
+.launch-orbit::after {
+  opacity:.65;background:repeating-conic-gradient(from -.55deg,currentColor 0 1.1deg,transparent 1.1deg 30deg);
+  mask:radial-gradient(closest-side,transparent 89%,black 90%);
+}
+.launch-orbit i {position:absolute;inset:0;opacity:0}
+.launch-orbit i::before {content:"";position:absolute;left:50%;transform:translate(-50%,-30%);width:3.3%;aspect-ratio:1;border-radius:50%;background:currentColor}
+.ora-mark {
+  display:block;width:100%;height:100%;border-radius:23%;background:linear-gradient(155deg,#fffefa,#f1e9da);
+  box-shadow:0 6px 22px -8px #0004,inset 0 0 0 1px #fff5;
+  --cycle:.92s;--swing:-285deg;
+}
+.ora-hand {transform-origin:50% 51%}
+.ora-cross {transform-origin:50% 34%}
+.ora-dot {transform-origin:center}
+.ora-echo {transform-origin:73.34% 26.66%}
 #slowStart {position:fixed;bottom:15%;left:10%;width:80%;text-align:center;z-index:2001;color:var(--text);background:var(--bg);padding:12px}
 body:not(.preauth) #slowStart {display:none}
 .return-visit .preauth #splash {display:none !important}
@@ -32,10 +68,13 @@ body:not(.preauth) #slowStart {display:none}
 #daySync[data-state=loading] {font-size:0;gap:0}
 #daySync::before {transition:background-color .18s}
 @media(prefers-reduced-motion:no-preference) {
-  .launch-logo circle {stroke-dasharray:100;animation:draw-dial .48s ease-out}
-  .launch-logo path:last-child {animation:turn-hand .58s cubic-bezier(.36,.03,.19,1.08)}
-  .launch-logo path:first-of-type {animation:turn-hour .58s ease-out}
-  .launch-logo {animation:launch-breathe 1.5s .65s ease-in-out infinite alternate}
+  body:not(.home-still) .launch-orbit i {animation:ora-sweep .9s ease-in-out}
+  body:not(.home-still) .launch-logo span {animation:ora-name .48s .3s ease-out backwards}
+  body:not(.home-still) .launch-logo .ora-dial {stroke-dasharray:100;animation:draw-dial .7s ease-out}
+  body:not(.home-still) .ora-hand {animation:ora-turn var(--cycle) cubic-bezier(.45,0,.25,1)}
+  body:not(.home-still) .ora-cross {animation:ora-cross var(--cycle) ease-out}
+  body:not(.home-still) .ora-dot {animation:ora-point var(--cycle) ease-out}
+  body:not(.home-still) .ora-echo {animation:ora-pulse var(--cycle) ease-out}
   .quick-placeholder i,.journal-placeholder i,#appBox.pending-preferences #toggleManual,
   #appBox:is(.pending-day,.pending-preferences) .summary strong {animation:launch-breathe .8s ease-in-out infinite alternate}
   .quick-placeholder i:nth-child(3n+2),.journal-placeholder i:nth-child(2) {animation-delay:.08s}
@@ -46,8 +85,12 @@ body:not(.preauth) #slowStart {display:none}
   #appBox:not(.pending-preferences,.pending-day) #dayChart {animation:day-unfold .26s ease-out}
 }
 @keyframes draw-dial {from {stroke-dashoffset:100}to {stroke-dashoffset:0}}
-@keyframes turn-hand {from {transform:rotate(-360deg)}}
-@keyframes turn-hour {from {transform:rotate(-90deg)}}
+@keyframes ora-turn {from {transform:rotate(var(--swing))} 77% {transform:rotate(4deg)} to {transform:none}}
+@keyframes ora-cross {0%,48% {transform:scaleX(0);opacity:0} 76% {transform:scaleX(1);opacity:1}}
+@keyframes ora-point {from {transform:rotate(var(--swing))} 75% {transform:none}}
+@keyframes ora-pulse {0%,70% {opacity:0;transform:scale(1)} 78% {opacity:.68} to {opacity:0;transform:scale(2.3)}}
+@keyframes ora-sweep {from {transform:rotate(-360deg)} 50% {opacity:1} to {transform:none}}
+@keyframes ora-name {from {opacity:0;translate:0 8px}}
 @keyframes launch-breathe {to {opacity:.55}}
 @keyframes sync-pulse {to {opacity:.55;transform:scale(1.3)}}
 @keyframes home-arrive {from {opacity:.35;transform:translateY(3px)}}
@@ -64,10 +107,12 @@ a:hover { text-decoration:underline; }
 .row { flex-wrap:wrap; margin:12px 0; }
 .row > * { flex:auto; }
 .top-tools { min-height:72px; border-bottom:1px solid var(--line); }
-.wordmark { font-size:25px; letter-spacing:-1px; font-weight:750; gap:7px; pointer-events:none; }
-.wordmark small { font-size:11px; padding:3px 6px; background:var(--brand-light); color:var(--ink); border-radius:6px; letter-spacing:0; }
-.wordmark span { width:30px; height:30px; border-radius:50%; border:4px solid var(--brand); display:grid; place-items:center; }
-.wordmark span::before { content:''; width:5px; height:7px; margin:-3px 0 0 4px; border:solid currentColor; border-width:0 0 2px 2px; }
+.wordmark {font-size:25px;letter-spacing:-.065em;font-weight:650;gap:7px;line-height:1.15;padding:0;border:none;background:none;flex:none}
+.wordmark img {border-radius:23%}
+.top-tools .wordmark:not(:disabled):hover {box-shadow:none}
+.wordmark:disabled {opacity:1;cursor:default}
+.wordmark .ripple {visibility:hidden}
+.stats-link svg {display:none}
 .statuschip { display:none; min-width:0; }
 .statuschip button,.icon-btn { display:grid; place-items:center; width:42px; height:42px; border:0; background:none; padding:0; font-size:17px; }
 .statuschip .who { display:block; font-size:14px; font-weight:600; width:auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:25vw; }
@@ -191,12 +236,15 @@ dialog input,dialog select { margin-top:4px; font-size:16px; }
   .statuschip .who {max-width:13vw}
   .hint { margin:10px 0; font-size:13px; }
 }
+@media(max-width:385px) {
+  .stats-link span {display:none}
+  .stats-link svg {display:block}
+}
 @media(max-width:370px) {
   .when-tag { grid-template-columns:1fr; }
   .summary span {font-size:11px}
   .summary > div {padding-inline:6px}
   .summary strong { font-size:18px; }
-  .wordmark small { display:none; }
   .statuschip .who { max-width:11vw; }
 }
 
@@ -324,24 +372,39 @@ dialog input,dialog select { margin-top:4px; font-size:16px; }
   from {opacity:0;transform:scale(.4) rotate(-30deg)}
   70% {opacity:1;transform:scale(1.12) rotate(4deg)}
 }
-/* The check mark and undo control appear only after a confirmed write. */
-.template-chip.just-saved {outline:2px solid var(--brand);outline-offset:1px}
-#templatesSection:has(.suggested) .just-saved:not(:focus-visible) {outline:none}
+/* Keep the original label and IN/OUT dot during the temporary confirmation. */
+@property --ora-sweep {syntax:"<angle>";inherits:false;initial-value:360deg}
+@keyframes ora-fill {
+  0%,100% {background-image:conic-gradient(#f0cc8c var(--ora-sweep,360deg),transparent 0);background-color:transparent}
+  from {--ora-sweep:0deg}
+  to {--ora-sweep:360deg}
+}
+#templatesSection .template-chip.just-saved {isolation:isolate;border-color:#d6ad66}
+#templatesSection .just-saved::before {
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#f0cc8c;
+}
+#templatesSection .template-chip.just-saved .tpl-name {color:#261b0c}
+#templatesSection .just-saved .tpl-name::before {content:"✓ ";font-weight:750}
+#templatesSection .just-saved :is(.emoji,.quick-icon) {display:none}
+#templatesSection .template-chip .ripple {visibility:hidden}
+@media(prefers-reduced-motion:no-preference) {
+  #templatesSection .just-saved::before {animation:ora-fill .3s ease-in-out}
+}
 #savedEvent:not([hidden]) {
-  display:flex;align-items:center;gap:7px;min-width:0;margin-top:8px;overflow:hidden;
+  display:flex;align-items:center;gap:7px;min-width:0;margin-top:8px;overflow:hidden;padding:7px 10px;
+  border:1px solid #c7964547;border-radius:15px;background:linear-gradient(112deg,var(--brand-light),var(--card));
   font-size:14px;line-height:1.35;color:var(--text);
 }
 #savedEvent:not([hidden]) + #lastRecord {display:none}
-#savedEvent svg {color:var(--time-good);flex:none}
-#savedEvent path {stroke-dasharray:1;stroke-dashoffset:0}
+.saved-logo {width:38px;height:38px;flex:none}
+.saved-logo .ora-mark {--cycle:.72s;--swing:-118deg}
 #savedName {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #savedDuration {white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
 #savedDuration::before {content:'· ';color:var(--muted)}
 #undoEvent {margin-left:auto;background:transparent;color:var(--ink);font-weight:650;flex:none;padding:0 6px;border:none}
 #savedEvent.floating {
   position:fixed;inset:auto 0 max(12px,env(safe-area-inset-bottom));margin-inline:auto;
-  z-index:9998;width:min(400px,94vw);padding:4px 12px;border:1px solid var(--line);border-radius:16px;
-  background:var(--card);box-shadow:0 4px 28px #0002;
+  z-index:9998;width:min(400px,94vw);box-shadow:0 4px 28px #0002;
 }
 body:has(#savedEvent.floating) #toast {bottom:calc(78px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce) {
@@ -387,7 +450,6 @@ body:has(#savedEvent.floating) #toast {bottom:calc(78px + env(safe-area-inset-bo
   .templates-section:not(:has(.template-chip)) + #toggleManual {display:none}
 }
 @media (max-width:390px) {
-  .wordmark small {display:none}
   .top-tools {gap:3px}
   .statuschip button,.statuschip .icon-btn {width:36px}
 }

@@ -39,12 +39,12 @@
     const p=prefs(s);
     for(const input of section.querySelectorAll('[data-reminder]')) input.checked=p[input.dataset.reminder];
     const granted=permission()==='granted';
-    $('#nrSummary').textContent=p.enabled?(granted?'Time aperta · Max 2 al giorno':'Solo nell’app · Max 2 al giorno'):'Disattivate';
+    $('#nrSummary').textContent=p.enabled?(granted?'Tempus aperta · Max 2 al giorno':'Solo nell’app · Max 2 al giorno'):'Disattivate';
     const ios=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
     const advice=ios && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches?
-      ' Su iPhone aggiungi Time alla schermata Home e aprila da lì per gli avvisi di sistema.':
+      ' Su iPhone aggiungi Tempus alla schermata Home e aprila da lì per gli avvisi di sistema.':
       permission()==='denied'?' Per gli avvisi di sistema consenti le notifiche nelle impostazioni del browser.':'';
-    $('#nrInfo').textContent='Gli avvisi locali funzionano mentre Time è aperta e attiva. A schermo bloccato o ad app chiusa non sono garantiti.'+advice+
+    $('#nrInfo').textContent='Gli avvisi locali funzionano mentre Tempus è aperta e attiva. A schermo bloccato o ad app chiusa non sono garantiti.'+advice+
       (UserStorage.trusted()?' Preferenze su questo dispositivo fino al logout.':' Preferenze valide per questa sessione.');
     $('#nrEvening').textContent='30 min prima delle '+(SettingsService.getBedtime().value||'23:00');
     $('#nrWork').textContent=R.workPairs(SettingsService.templatePairs()).length?
@@ -102,13 +102,13 @@
       if(!getTicket(s,ticket.id)) return;
       if(reg?.showNotification) {
         const message=content(ticket,prefs(s).private);
-        const opts={body:message.body,icon:new URL('assets/icons/icon-192.png',scope).href,
+        const opts={body:message.body,icon:new URL('assets/icons/icon-192.png?v=1215',scope).href,
           data:{timeReminder:ticket.id},tag:'time-reminder',actions:message.actions.slice(0,Notification.maxActions||0)};
         try {
           await reg.showNotification(message.title,opts);
           if(job.test) status('Prova inviata. Non registra attività e non conta nel limite giornaliero.');
           return;
-        } catch { /* If system delivery is unavailable, show the same card inside Time. */ }
+        } catch { /* If system delivery is unavailable, show the same card inside Tempus. */ }
       }
     }
     if(job.test) status('Prova nell’app. Nessuna attività verrà salvata.');
@@ -181,7 +181,7 @@
           if(!valid())return;
           s.loaded=!snap.metadata?.fromCache && !snap.metadata?.hasPendingWrites;
           if(s.loaded) {s.items=unpack(snap);void tick(s);}
-        },()=>{if(valid()){s.loaded=false;status('Promemoria in pausa. Riapri Time quando sei online.');}});
+        },()=>{if(valid()){s.loaded=false;status('Promemoria in pausa. Riapri Tempus quando sei online.');}});
     } else s.loaded=true;
     s.timer=setInterval(()=>{showSettings(s);void tick(s);},30000);
   }

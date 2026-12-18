@@ -1,4 +1,4 @@
-const CACHE_NAME = 'time-1.2.14-v32';
+const CACHE_NAME = 'time-1.2.15-v33';
 const CACHE_PREFIX = 'time-';
 const PUBLIC_ASSETS = [
   'css/home-dashboard.css','js/week-summary.js','js/pages/home-dial.js','js/pages/home-week.js',
@@ -19,6 +19,9 @@ const PUBLIC_ASSETS = [
   'js/pages/settings.js', 'js/pages/backup.js', 'js/pages/import.js'
 ];
 const VERSIONED = [
+  ...['assets/icons/icon-192.png','assets/icons/icon-512.png','css/home.css','css/sessions.css',
+    'js/pages/home-start.js','js/pages/home.js','js/pages/home-feedback.js','js/pages/guide.js',
+    'js/reminder-engine.js','js/reminders.js'].map(file=>file+'?v=1215'),
   ...['css/home-dashboard.css','js/week-summary.js','js/pages/home-dial.js','js/pages/home-week.js',
     'js/pages/home.js','js/pages/home-start.js','js/pages/home-feedback.js','js/pages/home-day.js',
     'js/pages/settings.js'].map(file=>file+'?v=1214'),
@@ -48,7 +51,7 @@ const VERSIONED = [
 ];
 const PAGES = ['index.html', 'pages/calendar.html', 'pages/statistics.html', 'pages/settings.html', 'pages/backup.html', 'pages/import.html', 'pages/migrate.html'];
 const scopeURL = new URL('./', self.location.href);
-// Only an opaque, short-lived ticket travels between the worker and Time.
+// Only an opaque, short-lived ticket travels between the worker and Tempus.
 // The signed-in page checks ownership before displaying or executing an action.
 self.addEventListener('notificationclick',event=>{
   const ticket=event.notification.data?.timeReminder;

@@ -90,11 +90,11 @@
       .filter(j=>j.due<=now).sort((a,b)=>b.due-a.due);
   }
   function message(job,discreet) {
-    if(discreet) return {title:'Un promemoria per te',body:'Apri Time per vedere i dettagli.',action:'Apri Time'};
+    if(discreet) return {title:'Un promemoria per te',body:'Apri Tempus per vedere i dettagli.',action:'Apri Tempus'};
     if(job.kind==='work') return {title:'Hai finito di lavorare?',body:'Ingresso alle '+job.entry.slice(11,16)+'. Vuoi registrare l’uscita?',action:'OUT '+job.place.charAt(0).toUpperCase()+job.place.slice(1)};
     if(job.kind==='evening') return {title:'Ti manca l’ultimo pezzo?',body:'Ultima attività alle '+job.entry.slice(11,16)+'. Hai finito altro prima di dormire?',action:'Completa'};
     const month=new Date(job.month+'-01T12:00').toLocaleDateString('it-IT',{month:'long'});
-    return {title:'Il tuo '+month+' è pronto',body:'Rivivi il mese con Time Wrapped.',action:'Apri Wrapped'};
+    return {title:'Il tuo '+month+' è pronto',body:'Rivivi il mese con Tempus Wrapped.',action:'Apri Wrapped'};
   }
   const api={preferences,ymd,plan,due,message,officePairs,workPairs,workMarker};
   if(typeof module==='object') module.exports=api;
