@@ -29,7 +29,7 @@
   <!-- Shared Styles -->
   <link rel="stylesheet" href="css/shared.css?v=1213">
 
-  <link rel="stylesheet" href="css/home.css?v=1215">
+  <link rel="stylesheet" href="css/home.css?v=1216">
   <link rel="stylesheet" href="css/sessions.css?v=1215">
   <link rel="stylesheet" href="css/guide.css?v=125">
   <link rel="stylesheet" href="css/recovery.css?v=127">
@@ -157,6 +157,16 @@
             </div>
             <div class="tpl-pairs-grid" id="tplPairsGrid"></div>
             <div class="tpl-unpaired-row" id="tplUnpairedRow"></div>
+            <form id="quickTimeForm" hidden>
+              <div class="quick-time-row">
+                <label for="quickTime">Fine alle</label>
+                <input id="quickTime" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off"
+                       placeholder="hh:mm" maxlength="5" aria-describedby="quickTimeError" required>
+                <button id="quickSave" type="submit">Salva</button>
+                <button id="quickCancel" type="button" aria-label="Chiudi senza salvare">×</button>
+              </div>
+              <p id="quickTimeError" role="alert"></p>
+            </form>
           </div>
           <button type="button" class="primary" id="toggleManual" aria-controls="manualEntry" aria-expanded="false">＋ Altra attività</button>
           <div id="manualEntry">
@@ -172,8 +182,10 @@
           </div>
           <div id="savedEvent" hidden>
             <span class="saved-logo" aria-hidden="true"></span>
-            <span id="savedName" role="status"></span>
-            <span id="savedDuration"></span>
+            <span class="saved-info" role="status">
+              <span class="saved-line"><span id="savedName"></span><span id="savedTime" hidden></span></span>
+              <span class="saved-line"><span id="savedDetail" hidden></span><span id="savedDuration"></span></span>
+            </span>
             <button type="button" id="undoEvent">Annulla</button>
           </div>
           <div id="lastRecord" aria-live="polite"></div>
@@ -333,18 +345,18 @@
   <div class="sessions"><dialog id="sessionDialog" class="t-box t-modal" aria-label="Sessione"></dialog></div>
   <script src="js/ui-enhancements.js?v=12" defer></script>
   <script src="js/sessions.js?v=1213" defer></script>
-  <script src="js/pages/home-feedback.js?v=1215" defer></script>
+  <script src="js/pages/home-feedback.js?v=1216" defer></script>
   <script src="js/reminder-engine.js?v=1215" defer></script>
   <script src="js/routines.js?v=126" defer></script>
   <script src="js/pages/quick-hints.js?v=1211" defer></script>
   <script src="js/week-summary.js?v=1214" defer></script>
   <script src="js/pages/home-week.js?v=1214" defer></script>
   <script src="js/pages/home-dial.js?v=1214" defer></script>
-  <script src="js/pages/home-day.js?v=1214" defer></script>
+  <script src="js/pages/home-day.js?v=1216" defer></script>
   <script src="js/pages/quick-order.js?v=128" defer></script>
   <script src="js/pages/day-recovery.js?v=127" defer></script>
-  <script src="js/pages/guide.js?v=1215" defer></script>
-  <script src="js/pages/home.js?v=1215" defer></script>
+  <script src="js/pages/guide.js?v=1216" defer></script>
+  <script src="js/pages/home.js?v=1216" defer></script>
   <link rel="stylesheet" href="css/reminders.css?v=126">
   <script src="js/reminders.js?v=1215" defer></script>
 </body>

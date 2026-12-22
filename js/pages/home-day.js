@@ -179,10 +179,16 @@ const HomeDay = (() => {
     HomeFeedback.play(before);
   }
 
-  function elapsed(id) {
+  function hasMinute(stamp) {
+    return !!(session && current(session) && session.rows?.some(row=>row.timestamp.startsWith(stamp)));
+  }
+
+  function interval(id) {
     if(!session || !current(session))return null;
     const item=session.sessions?.get(id);
-    return item?duration(item.end-item.start):null;
+    if(!item)return null;
+    const from=new Date(item.start).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+    return {from,elapsed:duration(item.end-item.start)};
   }
 
   $('#onlyColors').onchange=()=>{
@@ -375,5 +381,5 @@ const HomeDay = (() => {
   window.addEventListener('online', () => {
     if (session && !dialog.open) refreshDay(true);
   });
-  return {start, stop, refreshDay, lastWake, refreshCategories,elapsed};
+  return {start, stop, refreshDay, lastWake, refreshCategories,hasMinute,interval};
 })();

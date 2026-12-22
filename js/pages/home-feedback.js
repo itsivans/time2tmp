@@ -20,7 +20,7 @@ const HomeFeedback=(()=>{
     receipt.hidden=true;
     receipt.classList.remove('floating');
     if(receipt.parentElement!==last.parentElement)last.before(receipt);
-    $('#savedName').textContent=$('#savedDuration').textContent='';
+    $('#savedName').textContent=$('#savedTime').textContent=$('#savedDetail').textContent=$('#savedDuration').textContent='';
     undo.disabled=false;
   }
   function confirmationMotion(closing) {
@@ -63,8 +63,21 @@ const HomeFeedback=(()=>{
        ref.path!=='users/'+req.uid+'/activities/'+ref.id)return;
     const entry=current={req,ref,record,chip,onUndo,until:Date.now()+lifetime};
     const name=record.activity+(record.direction?' · '+record.direction.toUpperCase():'');
-    $('#savedName').textContent=name;
-    $('#savedDuration').textContent=HomeDay.elapsed(ref.id) || record.timestamp.slice(11,16);
+    const end=record.timestamp.slice(11,16), interval=HomeDay.interval(ref.id);
+    receipt.classList.toggle('quick',!!chip);
+    $('#savedName').textContent=chip?record.activity:name;
+    $('#savedTime').hidden=$('#savedDetail').hidden=!chip;
+    if(chip) {
+      $('#savedTime').textContent=end;
+      const detail=$('#savedDetail');
+      detail.textContent=[record.tag,record.direction?.toUpperCase()].filter(Boolean).join(' · ');
+      if(interval) {
+        const range=document.createElement('span');
+        range.textContent=' · '+interval.from+' – '+end;
+        detail.append(range);
+      }
+    }
+    $('#savedDuration').textContent=interval?.elapsed || (chip?'':end);
     undo.setAttribute('aria-label','Annulla inserimento di '+name);
     receipt.hidden=false;
     syncChip();

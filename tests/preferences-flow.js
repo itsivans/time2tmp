@@ -88,7 +88,33 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.equal(await page.locator('#wastedTime').innerText(),'2h');
     const priorEvents=()=>page.evaluate(()=>[...fixtureStore].filter(([key])=>key.includes('/activities/')));
     const originalRows=await priorEvents();
+    const time=page.locator('#quickTime');
+    await page.locator('#tplPairsGrid .template-chip.in').tap();
+    assert.equal(await time.inputValue(),'17:00');
+    await page.keyboard.type('1500');
+    assert.ok(await page.locator('#quickSave').isDisabled());
+    await click('#quickCancel');
+    assert.deepEqual(await priorEvents(),originalRows);
+    await page.locator('#tplPairsGrid .template-chip.in').tap();
+    await page.keyboard.type('1830');
+    assert.ok(await page.locator('#quickSave').isDisabled());
+    await time.selectText();
+    await page.keyboard.type('1630');
+    await page.locator('#tplPairsGrid .template-chip.out').tap();
+    assert.equal(await time.inputValue(),'16:30');
+    assert.deepEqual(await priorEvents(),originalRows);
+    await snap('quick-time');
+    await time.press('Enter');
+    await page.waitForSelector('#undoEvent');
+    assert.equal(await page.locator('#savedTime').innerText(),'16:30');
+    await snap('quick-saved');
+    assert.deepEqual((await priorEvents()).at(-1)[1],{activity:'Left Work',tag:'Work',direction:'out',
+      location:settings.templates[2].location,timestamp:'2026-12-14T16:30:00'});
+    await click('#undoEvent');
+    await page.waitForSelector('#savedEvent',{state:'hidden'});
+    assert.deepEqual(await priorEvents(),originalRows);
     await click('#tplUnpairedRow [data-id="play"]');
+    await click('#quickSave');
     await page.waitForSelector('#undoEvent');
     assert.equal(await page.locator('.template-chip.just-saved').getAttribute('data-id'),'play');
     assert.equal(await page.locator('#savedEvent .ora-mark').isVisible(),true);
@@ -174,6 +200,14 @@ module.exports = async function preferencesFlow(browser,base,preview) {
     assert.equal((await read()).bedtime,'22:15');
     assert.deepEqual((await read()).templates,settings.templates);
     assert.equal(await page.evaluate(()=>SettingsService.getBedtime().localOnly),undefined);
+    assert.ok(await page.locator('#confirmQuickTime').isChecked());
+    const beforeToggle=await read();
+    await page.locator('#confirmQuickTime').uncheck();
+    assert.deepEqual(await read(),beforeToggle);
+    await go('/index.html');
+    await click('#tplUnpairedRow [data-id="play"]');
+    await page.waitForSelector('#undoEvent');
+    assert.ok(await time.isHidden());
     assert.deepEqual(errors,[]);
   } finally {await context.close();}
 };

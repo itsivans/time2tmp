@@ -1,6 +1,6 @@
 {
   "name": "time-tracker",
-  "version": "1.2.15",
+  "version": "1.2.16",
   "private": true,
   "description": "Tempus PWA with Firebase and account-isolated backups",
   "engines": { "node": ">=22" },

@@ -41,14 +41,14 @@ $('#trustedDevice').checked = UserStorage.trusted();
       HomeDial.tick();
       HomeWeek.refresh();
       QuickHints.refresh();
+      quickTime.refresh();
       if (!customTime && document.activeElement !== $('#dateTime')) $('#dateTime').value = getLocalISODateTimeNow();
       renderClock();
     }
-    updateTimeRemaining();
-    setInterval(updateTimeRemaining, 60000);
 
     const manualToggle = $('#toggleManual');
     function showManual(open) {
+      if(open) quickTime.close();
       manualToggle.setAttribute('aria-expanded',String(open));
       manualToggle.textContent = open ? '− Chiudi inserimento' : '＋ Altra attività';
       if(open) $('#activity').focus();
@@ -190,7 +190,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
         ${quickIcon(tpl)}
         <span class="tpl-name">${escapeHtml(tpl.name)}</span>
       `;
-      chip.onclick = () => quickAddTemplate(chip, tpl);
+      chip.onclick = () => quickTime.choose(chip, tpl);
       return chip;
     }
 
@@ -236,34 +236,122 @@ $('#trustedDevice').checked = UserStorage.trusted();
       addBtn.className = 'template-add';
       addBtn.innerHTML = '<span>+</span> Aggiungi';
       unpairedRow.appendChild(addBtn);
+      quickTime.rebind(templates);
       HomeFeedback.syncChip();
       QuickHints.refresh();
     }
 
-    async function quickAddTemplate(chip, template) {
-      const user = auth.currentUser;
-      if (!user) {
-        showToast('⚠️ Devi essere loggato');
-        return;
+    // Keep the draft in the Home view only. Both modes use the same event writer.
+    const quickTime = (() => {
+      const form=$('#quickTimeForm'), input=$('#quickTime'), save=$('#quickSave'), error=$('#quickTimeError');
+      let draft=null;
+      const enabled=uid=>UserStorage.get('confirmQuickTime',uid,true)!==false;
+
+      function close(restoreFocus=false) {
+        const chip=draft?.chip;
+        draft=null;
+        chip?.removeAttribute('aria-pressed');
+        form.hidden=true;
+        input.value=error.textContent='';
+        input.removeAttribute('aria-label');
+        input.removeAttribute('aria-invalid');
+        if(restoreFocus)chip?.focus({preventScroll:true});
       }
 
-      // Rate limiting
-      if (!addRateLimiter.canProceed()) {
-        showToast('⏱️ Attendi un momento');
-        return;
+      function refresh() {
+        if(!draft)return;
+        const now=getLocalISODateTimeNow();
+        if(draft.uid!==auth.currentUser?.uid || !enabled(draft.uid)) {
+          close();
+          return;
+        }
+        if(!now.startsWith(draft.date)) {
+          close();
+          showToast('È cambiato il giorno. Scegli di nuovo l’attività.');
+          return;
+        }
+        const value=input.value, stamp=draft.date+'T'+value;
+        const complete=value.length===5;
+        let problem='';
+        if(complete) {
+          const date=new Date(stamp);
+          if(!TimeData.validTimestamp(stamp) || date.getHours()!==Number(value.slice(0,2)))problem='Ora non valida.';
+          else if(stamp>now)problem='Scegli un orario entro le '+now.slice(11)+'.';
+          else if(HomeDay.hasMinute(stamp))problem='C’è già un’attività a quest’ora.';
+        }
+        error.textContent=problem;
+        input.setAttribute('aria-invalid',String(!!problem));
+        save.disabled=!complete || !!problem;
+        if(!save.disabled)return stamp;
       }
 
-      const now = getLocalISODateTimeNow();
-      const record = TimeData.activity({
-        activity: template.name,
-        tag: template.tag,
-        timestamp: now,
-        direction: template.direction,
-        location: template.location
-      });
+      function commit({uid,chip,template},timestamp) {
+        if(!timestamp || uid!==auth.currentUser?.uid)return;
+        let record;
+        try {
+          record=TimeData.activity({activity:template.name,tag:template.tag,timestamp,
+            direction:template.direction,location:template.location});
+        } catch(e) {return showToast(e.message);}
+        if(!addRateLimiter.canProceed())return showToast('⏱️ Attendi un momento');
+        close(true);
+        return saveHomeEvent(uid,record,chip);
+      }
 
-      await saveHomeEvent(user.uid,record,chip);
-    }
+      function choose(chip,template) {
+        const uid=auth.currentUser?.uid;
+        if(!uid)return;
+        const now=getLocalISODateTimeNow(), date=now.slice(0,10);
+        const next={uid,chip,template,date};
+        if(!enabled(uid))return commit(next,now);
+        showManual(false);
+        // Switching buttons should keep the time just typed.
+        if(!draft || draft.date!==date || draft.uid!==uid)input.value=now.slice(11);
+        draft?.chip.removeAttribute('aria-pressed');
+        draft=next;
+        chip.setAttribute('aria-pressed','true');
+        input.setAttribute('aria-label','Ora di fine · '+chip.getAttribute('aria-label'));
+        form.hidden=false;
+        refresh();
+        input.focus();
+        input.select();
+      }
+
+      // Preferences can arrive again while the user is typing.
+      function rebind(templates) {
+        if(!draft)return;
+        const t=draft.template;
+        const same=templates.some(item=>['id','name','tag','direction','location'].every(k=>item[k]===t[k]));
+        const chip=Array.from(document.querySelectorAll('#templatesSection .template-chip')).find(b=>b.dataset.id===t.id);
+        if(!same || !chip)return close();
+        draft.chip=chip;
+        chip.setAttribute('aria-pressed','true');
+      }
+
+      input.onfocus=()=>input.select();
+      input.onclick=()=>input.select();
+      input.oninput=()=>{
+        let digits=input.value.replace(/\D/g,'').slice(0,4);
+        if(digits.length===3 && Number(digits[0])>2)digits='0'+digits;
+        const value=digits.length>2?digits.slice(0,2)+':'+digits.slice(2):digits;
+        if(input.value!==value)input.value=value;
+        refresh();
+      };
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const stamp=refresh();
+        if(stamp)commit(draft,stamp);
+      };
+      form.onkeydown=e=>{
+        if(e.key==='Escape'){e.preventDefault();close(true);}
+      };
+      $('#quickCancel').onclick=()=>close(true);
+      window.addEventListener('pageshow',refresh);
+      window.addEventListener('storage',e=>{if(e.key?.endsWith(':confirmQuickTime'))refresh();});
+      return {choose,close,refresh,rebind};
+    })();
+
+    updateTimeRemaining();
+    setInterval(updateTimeRemaining, 60000);
 
     async function saveHomeEvent(uid,record,chip=null) {
       const request=HomeFeedback.request(uid);
@@ -291,6 +379,7 @@ $('#trustedDevice').checked = UserStorage.trusted();
       appBox.classList.add('pending-preferences');
       $('.composer').inert=true;
       $('.composer').setAttribute('aria-busy','true');
+      quickTime.close();
       HomeFeedback.reset();
       HomeWeek.reset();
       QuickHints.reset(user?.uid);

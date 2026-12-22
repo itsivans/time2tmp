@@ -11,7 +11,7 @@ const languageSelect = $('#languageSelect');
 let currentUid = null;
 const hideUnmanaged=$('#hideUnmanaged');
 const quickHints=$('#quickHints');
-const homeOptions=['showFocus','dailyInsights','lineIcons','homeMotion'];
+const homeOptions=['showFocus','dailyInsights','lineIcons','homeMotion','confirmQuickTime'];
 for(const name of homeOptions){
   const control=$('#'+name);
   control.onchange=()=>{

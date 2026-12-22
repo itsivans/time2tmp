@@ -109,7 +109,7 @@ const Guide=(()=>{
     return heading('Dove finisce il tuo tempo?','Ti sembra che non resti mai tempo per i tuoi obiettivi? Registra quello che hai appena finito e scopri dove puoi fare spazio.')+
       '<div class="g-hero"><div class="g-dial"><strong>30<small> min</small></strong></div>'+
       '<div class="g-trip"><span>17:30<br><b>Esci dal lavoro</b></span><i>→</i><span>18:00<br><b>Arrivi a casa</b></span></div></div>'+
-      '<p><b>Un tocco quando finisci.</b> Tempus calcola la durata dall’ultimo evento. Prova con una giornata di esempio, senza salvare nulla.</p>'+
+      '<p><b>Quando finisci, scegli l’attività.</b> Tempus calcola la durata dall’ultimo evento. Prova con una giornata di esempio, senza salvare nulla.</p>'+
       button('next','Prova una giornata →')+button('setup','Vai alla configurazione','g-link');
   }
   function quick() {
@@ -199,7 +199,10 @@ const Guide=(()=>{
       '<p class="g-note">Se inizi ora si salva solo l’orario di partenza. Le ore precedenti restano non tracciate.</p>'+
       button('manual','Inserisci un solo evento','g-link'));
     if(hasData===null) return heading('Prepariamo la giornata','Controllo se ci sono già registrazioni. Se sei offline puoi riaprire la guida dalle Impostazioni.')+button('done','Vai a Oggi');
-    return heading('Pronto per oggi.',intro+'Quando finisci qualcosa, usa un pulsante rapido o inserisci l’orario a mano. Puoi rivedere la guida in Impostazioni.')+
+    const tip=UserStorage.get('confirmQuickTime',uid,true)===false
+      ?'Quando finisci, tocca un pulsante rapido per salvare subito.'
+      :'Quando finisci, tocca un pulsante rapido e conferma l’ora con Salva. Puoi anche digitare 1830 per le 18:30.';
+    return heading('Pronto per oggi.',intro+tip+' La guida resta disponibile in Impostazioni.')+
       button('manual','Apri inserimento manuale')+button('done','Vai a Oggi','g-link');
   }
   // The reconstruction is a private draft until the final confirmation.

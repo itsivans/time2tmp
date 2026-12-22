@@ -105,6 +105,8 @@ const server = http.createServer((request,response) => {
     await page.clock.setFixedTime(new Date('2026-12-11T14:34:00+01:00'));
 
     await page.locator('.template-chip.in').first().click();
+    assert.equal(await page.locator('#quickTime').inputValue(),'14:34');checks++;
+    await page.locator('#quickSave').click();
     await page.waitForFunction(()=>[...fixtureStore.values()].some(value=>value.direction==='in'));
     assert.ok(await page.evaluate(()=>[...fixtureStore.values()].some(value=>value.direction==='in' && value.location==='casa')));checks++;
     await page.waitForFunction(()=>document.querySelector('#dayLastTime').textContent==='14:34');
